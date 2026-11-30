@@ -329,26 +329,38 @@ Open the integration's edit screen (see [Updating Deployment Integrations](/clou
 - Saving puts the new settings on a new property version and activates it, which takes a few minutes. The EdgeWorker is not redeployed. If the settings change nothing on the property, no new version is activated.
 - After replacing the upload key, revoke the old one in Object Storage (see [Security notes](#security-notes)).
 
+:::warning Saving replaces the property's rules
+Saving the storage section replaces the whole rule tree of the `ze.yourdomain.com` property with the rules Zephyr creates.
+
+- The new version is built from the **active** (production) version. A newer version you have not activated is ignored and is not activated.
+- If the active version has a rule or a property variable that Zephyr did not create, saving is refused and lists them. No property version is created. Move those rules and variables out of the property (or remove them), save, then re-apply them if you still need them.
+- Changes made inside Zephyr's own rules, such as an added behavior, are not detected and are overwritten. Re-apply them after saving.
+
+:::
+
 If the integration's setup never finished, saving retries the setup with the storage settings included.
 
 ### Security notes
 
-:::warning Upload key visibility
+:::warning Upload key gives write access to what production serves
 The upload key is saved on your Akamai property as the hidden property variables `PMUSER_ZE_OS_UPLOAD_KEY_ID` and `PMUSER_ZE_OS_UPLOAD_SECRET`. Hidden only keeps the values out of Akamai's debug headers: anyone who can view the property can read the key, in every property version that carried it.
 
-- Limit the upload key to the Zephyr bucket.
+With that key they can write any file to the bucket, under any name and content type. That includes replacing the stored files of existing deploys and adding HTML files, and the property serves them on all its hostnames. Zephyr's own checks apply only to uploads made through Zephyr.
+
+- Restrict who can view the property in Akamai to people you would trust to deploy.
+- Use a bucket used only by Zephyr. The property serves objects named `<application>/<hash>` publicly, on every hostname of the property.
 - After replacing the upload key, revoke the old key in Object Storage. Earlier property versions still contain it.
 
 :::
 
-- Use a bucket only for Zephyr. The property serves objects named `<application>/<hash>` publicly, on every hostname of the property.
 - Give the edge a read-only key. When Zephyr creates the Cloud Access Manager key, it refuses a read-only key that can write to the bucket, or that is the same as the upload key.
 - Zephyr never returns the stored keys; the edit screen shows them as hidden.
 
 ### Limits
 
 - Zephyr never deletes objects from your bucket, including objects of old or deleted versions, and each build uploads its large files again. Objects that a deployed version still uses must stay in the bucket.
-- A file that cannot go to the bucket (HTML, SVG, XML, `zephyr-manifest.json`, `.gz`) and is too large for EdgeKV fails the deploy with [ZE20017](/errors/ze20017), naming the file and its size.
+- A file too large for EdgeKV fails the deploy, with or without a bucket. Too large means over 999,999 bytes as stored, so roughly 1 MB of text; binary files reach it sooner, from about 500 KB, because bytes from `0x80` up take two bytes. The deploy fails with [ZE20017](/errors/ze20017), naming the file and its size; older build plugins show only a generic upload failure. Before, such a file was uploaded without an error and then answered `404`. Existing integrations behave this way once their worker is updated.
+- The way out is a bucket: files over 500 KB then go there. A file that cannot go to the bucket (HTML, SVG, XML, `zephyr-manifest.json`, `.gz`) and is too large for EdgeKV has no way out: it always fails the deploy. Split or shrink it.
 - Large files are stored only in the bucket of the integration the build uploads to. Environments that deploy to another Akamai integration receive every file through EdgeKV, so a file too large for EdgeKV fails the deploy there.
 
 ## Clean Uninstall and Reset
