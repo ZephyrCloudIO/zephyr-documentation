@@ -58,7 +58,7 @@
     "@tailwindcss/postcss": "4.3.5",
     "@tailwindcss/typography": "0.5.20",
     "@types/node": "24.19.4",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "lint-staged": "17.6.1",
     "lucide-static": "1.55.0",
     "oxlint": "1.87.0",
