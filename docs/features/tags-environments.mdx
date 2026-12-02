@@ -261,7 +261,7 @@ The API returns `403` with the code `ENVIRONMENT_DENIED`. The body names the req
 
 #### New Production Environments
 
-When an environment becomes production, by creating it or by changing its type, Zephyr gives it a permission profile with org owners and admins as Maintainers, plus the person who made the change when they are not an org owner or admin. See [The Profile of a New Production Environment](/features/permission-profiles#the-profile-of-a-new-production-environment) for what that profile contains and how to change it.
+When an environment becomes production, by creating it or by changing its type, and it has no profile yet, Zephyr gives it one with org owners and admins as Maintainers, plus the person who made the change when they are not an org owner or admin. An environment that already has a profile keeps it. See [The Profile of a New Production Environment](/features/permission-profiles#the-profile-of-a-new-production-environment) for what that profile contains and how to change it.
 
 ### Environment Configuration
 
