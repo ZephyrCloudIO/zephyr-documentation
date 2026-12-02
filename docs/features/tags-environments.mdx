@@ -154,6 +154,115 @@ https://{env-name}-{app-uid}-{hash}.{domain}
 - `hash` - Content hash for uniqueness
 - `domain` - Your edge domain
 
+### Environment Types
+
+Every environment has a type. The type says what the environment is for. Zephyr never works it out from the environment's name.
+
+| Type          | Use it for                                  |
+| ------------- | ------------------------------------------- |
+| `production`  | Environments that serve your live users     |
+| `staging`     | Final checks before a release to production |
+| `testing`     | QA and automated test runs                  |
+| `development` | Day-to-day development                      |
+| `other`       | Anything else                               |
+
+Pick the type in the **Type** field when you create or edit an environment under **DevOps → Environments**. The environment list has a **Type** column and a type filter. Through the API, send `type` when you create or update an environment, and filter the list with `?type=`.
+
+- A new environment created without a type is `other`. This includes environments created through the API without `type` and environments that an upload creates.
+- When environment types were released, each application's default environment was set to `production`. Every other existing environment became `other`.
+- Making another environment the default does not change any type. Only an explicit type change does.
+
+:::info Availability
+Environment types come with [permission profiles](/features/permission-profiles). If your organization does not use permission profiles yet, the **Type** field is not shown and the production rules below do not apply.
+:::
+
+#### Production and Non-production
+
+This page says "production" for the `production` type and "non-production" for the other four. That grouping is only a way to explain the rules: there are five types, not two. Of the five, only `production` changes who can deploy:
+
+- A production environment always has a [permission profile](/features/permission-profiles), so only the people and teams granted on that profile can deploy to it.
+- Only some people can create a production environment or change an environment's type to or from `production`. See [Who Can Create or Retype a Production Environment](#who-can-create-or-retype-a-production-environment).
+
+`staging`, `testing`, `development`, and `other` follow the same rules as each other. They label the environment for filters and reports.
+
+#### The Type Decides, Not the Name
+
+An environment is production when its type is `production`, whatever its name.
+
+| Environment name | Type         | Production? |
+| ---------------- | ------------ | ----------- |
+| `production`     | `production` | Yes         |
+| `blue-lagoon`    | `production` | Yes         |
+| `production`     | `staging`    | No          |
+| `prod-eu`        | `other`      | No          |
+
+To make `prod-eu` production, change its type to `production`.
+
+#### Who Can Create or Retype a Production Environment
+
+These changes are restricted:
+
+- Creating an environment with the type `production`
+- Changing an environment's type to `production`
+- Changing a production environment's type to another type
+
+Leaving production is restricted as well as entering it, because a production environment that changes type loses the production safeguards.
+
+Who can make these changes in an application:
+
+- **Org owners and org admins**, in any application.
+- **Maintainers of the permission profile on one of the application's production environments**, directly or through a team. A Maintainer of a profile that guards no production environment cannot. Members of a profile (who can deploy but are not Maintainers) cannot.
+- **The first production environment of an application** can be created only by org owners and org admins, because the application has no production profile yet.
+
+Everyone with edit access to the application, such as project Editors, can create non-production environments and change an environment from one non-production type to another.
+
+#### When You Are Denied
+
+The dashboard shows why the change was refused and what role it needs. For example:
+
+```text
+Creating "blue-lagoon" as production needs the Maintainer role on profile "storefront / checkout / production"; ask an org admin
+```
+
+```text
+Changing production environment "blue-lagoon" to staging needs the Maintainer role on profile "storefront / checkout / production"; ask an org admin
+```
+
+```text
+Creating "production" as production needs an org admin: the application has no production environment yet
+```
+
+When the application has more than one production profile, the message says "a production environment's profile" instead of naming one.
+
+The API returns `403` with the code `ENVIRONMENT_DENIED`. The body names the required role, the reason, and up to three org owners or admins to contact:
+
+```json
+{
+  "code": "ENVIRONMENT_DENIED",
+  "message": "Creating \"blue-lagoon\" as production needs the Maintainer role on profile \"storefront / checkout / production\"; ask an org admin",
+  "environments": [
+    {
+      "environment": {
+        "id": null,
+        "name": "blue-lagoon",
+        "type": "production"
+      },
+      "profile": { "id": "…", "name": "storefront / checkout / production" },
+      "requiredRole": "maintainer",
+      "reason": "maintainer_required",
+      "contacts": [{ "id": "…", "name": "Alex Kim" }],
+      "moreContacts": 0
+    }
+  ]
+}
+```
+
+`reason` is `org_admin_required` when the application has no production environment yet. Every denied attempt is recorded in the application's audit log.
+
+#### New Production Environments
+
+When an environment becomes production, by creating it or by changing its type, Zephyr gives it a permission profile with org owners and admins as Maintainers, plus the person who made the change when they are not an org owner or admin. See [The Profile of a New Production Environment](/features/permission-profiles#the-profile-of-a-new-production-environment) for what that profile contains and how to change it.
+
 ### Environment Configuration
 
 Environments can be configured to deploy in two ways:
@@ -377,9 +486,4 @@ To enable environment-targeted deployments:
 
 ### Managing Who Can Update an Environment
 
-You can also control who has permission to deploy or update each environment:
-
-- Enable the “Make environment protected” option on the environment settings page.
-- Add individual users or teams under the Members section.
-
-When protection is enabled, only the users or teams explicitly listed as members will be allowed to update that environment. This is especially useful for safeguarding production environments.
+[Permission profiles](/features/permission-profiles) decide who can deploy to an environment and who can change its settings. They replace the **Make environment protected** option and its member list. A production environment always has a profile; for who can create one or change its type, see [Who Can Create or Retype a Production Environment](#who-can-create-or-retype-a-production-environment).
