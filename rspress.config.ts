@@ -10,6 +10,7 @@ import { pluginSitemap } from '@rspress/plugin-sitemap';
 import { defineConfig, type RspressPlugin } from '@rspress/core';
 import {
   BookOpen,
+  Bot,
   Boxes,
   Bug,
   CircleHelp,
@@ -134,6 +135,12 @@ const sidebar: Sidebar = {
       text: 'Zephyr API MCP',
       link: '/tools/api-mcp',
       icon: Sparkles,
+      tag: 'new',
+    },
+    {
+      text: 'Zephyr Skills',
+      link: '/tools/zephyr-skills',
+      icon: Bot,
       tag: 'new',
     },
     {

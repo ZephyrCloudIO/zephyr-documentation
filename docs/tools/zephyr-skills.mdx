@@ -1,0 +1,26 @@
+---
+title: Zephyr Skills
+description: Install Zephyr Skills to give your coding agent Zephyr's guides for bundler setup, Module Federation, and ze-cli.
+head:
+  - - meta
+    - property: og:description
+      content: Install Zephyr Skills for your coding agent.
+---
+
+# Zephyr Skills
+
+Zephyr Skills are [Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills) for Zephyr Cloud. They cover adding Zephyr to an app, Module Federation, publishing build output with `ze-cli` when there is no bundler integration, and scaffolding a new project.
+
+Agents that support the Agent Skills standard load a skill when your request matches its description.
+
+## Install
+
+Run this in your project:
+
+```bash
+npx skills add ZephyrCloudIO/skills
+```
+
+When you run the command interactively, the CLI asks which skills to install and where. Most projects need only `zephyr-core`. If your app uses Module Federation, also select `zephyr-module-federation`.
+
+See the [Zephyr Skills README](https://github.com/ZephyrCloudIO/skills#installing) for the Claude Code plugin, Cursor setup, and manual installation.
