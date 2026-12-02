@@ -198,6 +198,7 @@ const sidebar: Sidebar = {
       link: '/features/organization-structure',
     },
     { text: 'Teams & Members', link: '/features/teams-members' },
+    { text: 'Permission Profiles', link: '/features/permission-profiles' },
     { text: 'Subscriptions', link: '/features/subscriptions' },
     {
       text: 'Multi-Organization Subscriptions',
