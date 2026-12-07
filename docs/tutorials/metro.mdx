@@ -94,6 +94,8 @@ If you have existing React Native applications, you can convert them to use Modu
 
 <PackageManagerTabs command="add --dev zephyr-metro-plugin@^1.8.0 @module-federation/metro@^2.9.0 @module-federation/runtime" />
 
+`withZephyr()` takes the platform from the `bundle-mf-*` command in `zephyr-metro-plugin` releases after 1.10.0; 1.10.0 and older need `withZephyr({ target })` and start Zephyr on every Metro configuration load, including `start`.
+
 <Separator />
 
 ## Configuring the Mini Application

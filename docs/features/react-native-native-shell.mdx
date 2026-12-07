@@ -120,7 +120,7 @@ Module Federation shares by exact specifier. If a dependency imports a package's
 
 ## The Native Shell
 
-The shell declares the Host as its only remote. Its local URL serves development; Zephyr builds resolve the Host from the shell's `zephyr.config.*`. `withZephyr()` takes the platform from the `bundle-mf-*` command and leaves the configuration untouched outside one, so the same config serves `start` and both platforms' publication:
+The shell declares the Host as its only remote. Its local URL serves development; Zephyr builds resolve the Host from the shell's `zephyr.config.*`. `withZephyr()` takes the platform from the `bundle-mf-*` command and does not configure Zephyr outside one, so the same config serves `start` and both platforms' publication:
 
 ```js title="apps/native-shell/metro.config.js"
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
@@ -333,7 +333,7 @@ ZE_ENV=production-ios rnef bundle-mf-remote --platform ios --dev false
 
 ## Build Modes
 
-Local development needs no Zephyr login: outside a `bundle-mf-*` command, `withZephyr()` returns the Metro configuration untouched, so `rnef start` and debug builds use the `localhost` remotes without contacting Zephyr. Register the Zephyr RNEF plugin for the `bundle-mf-*` commands:
+Local development needs no Zephyr login: outside a `bundle-mf-*` command, `withZephyr()` does not configure Zephyr, so `rnef start` and debug builds use the `localhost` remotes without contacting Zephyr; `ZE_PUBLIC_*` reads there compile to their build-time values. Register the Zephyr RNEF plugin for the `bundle-mf-*` commands:
 
 ```js title="rnef.config.mjs"
 import { platformAndroid } from '@rnef/platform-android';

@@ -35,6 +35,8 @@ Install the Metro plugin and required Module Federation dependencies in your pro
 
 The `bundle-mf-host` and `bundle-mf-remote` publication commands require React 19, React Native 0.79 or newer, `@module-federation/metro@^2.9.0`, `@babel/types` `>=7.25.0 <8.0.0`, and `metro`, `metro-config`, `metro-file-map`, `metro-resolver`, and `metro-source-map` at `>=0.82.1 <0.83.0`. The configuration-only `withZephyr()` wrapper does not need these minimums.
 
+`withZephyr()` takes the platform from the `bundle-mf-*` command, as described below, in `zephyr-metro-plugin` releases after 1.10.0. Version 1.10.0 and older need `withZephyr({ target })`: without it they resolve remotes for `web`, and they start Zephyr (login, requests, manifest file) on every Metro configuration load, including `start`.
+
 To enable React Native OTA updates in a host app, also install the native cache runtime:
 
 <PackageManagerTabs command="add zephyr-native-cache@^1.8.0" />
@@ -50,7 +52,7 @@ Metro configuration and publication are separate stages:
 
 Inside a publication command, `withZephyr()` can request `/application-config` and `/build-id`, but those requests do not persist an organization membership, project, application, or application version. Publication reaches `/build-stats`; the first successful upload creates the dashboard entities for that application identity. A token claim of `can_write: true` grants permission to create that identity. It does not mean the records already exist.
 
-You must register the publication commands through either the React Native CLI configuration or the RNEF plugin below, then run the appropriate `bundle-mf-*` command. `start`, `expo start` and debug `run-ios` / `run-android` builds load Metro configuration, but `withZephyr()` leaves it untouched there: no Zephyr login, no requests, no remote resolution, and no manifest file, so the dev server keeps the remotes from your Metro configuration. A release build runs a publication command only when its native bundle step is configured to call `bundle-mf-host`; see [Release builds](#release-builds).
+You must register the publication commands through either the React Native CLI configuration or the RNEF plugin below, then run the appropriate `bundle-mf-*` command. `start`, `expo start` and debug `run-ios` / `run-android` builds load Metro configuration, but there `withZephyr()` does not configure Zephyr: no Zephyr login, no requests, no remote resolution, and no manifest file, so the dev server keeps the remotes from your Metro configuration. It only compiles `ZE_PUBLIC_*` reads to their build-time values; see [Environment Variables](#environment-variables). A release build runs a publication command only when its native bundle step is configured to call `bundle-mf-host`; see [Release builds](#release-builds).
 
 Set `ZE_DISABLED=true` to build without Zephyr. `withZephyr()` then returns Metro's configuration unchanged, and the `bundle-mf-*` commands bundle like the stock Module Federation commands: no token, no Git reads, no remote resolution, and no upload.
 
@@ -72,7 +74,7 @@ The resulting application UID is `mini-app.mobile.acme`. See [Declarative Config
 
 Metro builds only `ios` and `android` artifacts. `withZephyr()` takes the platform from the `bundle-mf-*` command that loads the Metro configuration, so one `metro.config.js` publishes both platforms: `--platform ios` resolves iOS remotes and `--platform android` Android remotes. `target: 'tap-app'` and any other value are rejected before Metro resolves remotes or uploads assets.
 
-`withZephyr({ target })` is optional. Inside a publication command it must equal `--platform`; a different value fails the command before remotes are resolved. Outside one, it makes `withZephyr()` configure Metro for that platform anyway: it signs in, resolves the remotes, writes `assets/zephyr-manifest.json`, and serves it from the dev server. Let only the publication command load an object or promise `metro.config.js` (Node evaluates it once per process), and run one publication command per process; the command fails if it finds a configuration `withZephyr()` evaluated before it started or for another platform.
+`withZephyr({ target })` is optional. Inside a publication command, `--platform` wins: a `target` that differs is ignored, and the command prints a warning naming both values; remove `target` to silence it. Outside a publication command, `target` makes `withZephyr()` configure Metro for that platform: it signs in, resolves the remotes, writes `assets/zephyr-manifest.json`, and serves it from the dev server. Let only the publication command load an object or promise `metro.config.js` (Node evaluates it once per process), and run one publication command per process; the command fails if it finds a configuration `withZephyr()` evaluated before it started or for another platform.
 
 Each published version belongs to one platform, and a Zephyr [environment](/features/tags-environments#understanding-environments) serves a single version. Use separate iOS and Android environments or tags, such as `production-ios` and `production-android`, and select them with the [`${target}` placeholder](/features/remote-dependencies#per-platform-selectors-with-target).
 
@@ -346,7 +348,7 @@ For a React Native CLI project, keep the default Android `cliFile`, set `bundleC
 
 ## Environment Variables
 
-`withZephyr()` rewrites `process.env.ZE_PUBLIC_*` and `import.meta.env.ZE_PUBLIC_*` reads in your application sources (not `node_modules`) into runtime lookups scoped by application UID. Each lookup falls back to the value of that variable when Metro bundled the code:
+`withZephyr()` rewrites `process.env.ZE_PUBLIC_*` and `import.meta.env.ZE_PUBLIC_*` reads in your application sources (not `node_modules`). In a `bundle-mf-*` command, or with `target` set, they become runtime lookups scoped by application UID, and each lookup falls back to the value of that variable when Metro bundled the code. In `start` and debug builds without `target`, reads compile to that build-time value directly, since no environment can override them there:
 
 ```tsx
 <Text>{process.env.ZE_PUBLIC_API_URL}</Text>
