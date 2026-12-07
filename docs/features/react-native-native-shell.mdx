@@ -120,14 +120,12 @@ Module Federation shares by exact specifier. If a dependency imports a package's
 
 ## The Native Shell
 
-The shell declares the Host as its only remote. Its local URL serves development; Zephyr builds resolve the Host from the shell's `zephyr.config.*`:
+The shell declares the Host as its only remote. Its local URL serves development; Zephyr builds resolve the Host from the shell's `zephyr.config.*`. `withZephyr()` takes the platform from the `bundle-mf-*` command and leaves the configuration untouched outside one, so the same config serves `start` and both platforms' publication:
 
 ```js title="apps/native-shell/metro.config.js"
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
 const { withModuleFederation } = require('@module-federation/metro');
-
-const isZephyrBuild = process.env.ZEPHYR_BUILD === '1';
-const target = process.env.ZEPHYR_TARGET === 'android' ? 'android' : 'ios';
+const { withZephyr } = require('zephyr-metro-plugin');
 
 const mfConfig = {
   name: 'native_shell',
@@ -159,17 +157,14 @@ const mfFlags = {
 };
 
 async function getConfig() {
-  let config = mergeConfig(getDefaultConfig(__dirname), {
-    resolver: { useWatchman: false },
-  });
-  if (isZephyrBuild) {
-    const { withZephyr } = require('zephyr-metro-plugin');
-    config = await withZephyr({
-      name: mfConfig.name,
-      target,
-      remotes: mfConfig.remotes,
-    })(config);
-  }
+  const config = await withZephyr({
+    name: mfConfig.name,
+    remotes: mfConfig.remotes,
+  })(
+    mergeConfig(getDefaultConfig(__dirname), {
+      resolver: { useWatchman: false },
+    }),
+  );
   return withModuleFederation(config, mfConfig, mfFlags);
 }
 
@@ -323,7 +318,7 @@ module.exports = {
 Wrap each remote in its own error boundary and `Suspense` fallback, so one failing remote does not take the Host down. Publish the Host with `bundle-mf-remote`:
 
 ```bash
-ZE_ENV=production-ios ZEPHYR_BUILD=1 ZEPHYR_TARGET=ios rnef bundle-mf-remote --platform ios --dev false
+ZE_ENV=production-ios rnef bundle-mf-remote --platform ios --dev false
 ```
 
 The Host does not need `zephyr-native-cache` or its runtime plugin. The shell's runtime plugins register globally, so they also handle the Host's remotes.
@@ -333,30 +328,27 @@ The Host does not need `zephyr-native-cache` or its runtime plugin. The shell's 
 Remotes are ordinary Metro Module Federation remotes with `import: false` shared dependencies. Publish them before the Host, for each platform:
 
 ```bash
-ZE_ENV=production-ios ZEPHYR_BUILD=1 ZEPHYR_TARGET=ios rnef bundle-mf-remote --platform ios --dev false
+ZE_ENV=production-ios rnef bundle-mf-remote --platform ios --dev false
 ```
 
 ## Build Modes
 
-Gate Zephyr on an environment variable so local development needs no Zephyr login. Plain builds use the stock Module Federation RNEF plugin and the `localhost` remotes; Zephyr builds use `withZephyr()` and the Zephyr RNEF plugin:
+Local development needs no Zephyr login: outside a `bundle-mf-*` command, `withZephyr()` returns the Metro configuration untouched, so `rnef start` and debug builds use the `localhost` remotes without contacting Zephyr. Register the Zephyr RNEF plugin for the `bundle-mf-*` commands:
 
 ```js title="rnef.config.mjs"
-import { pluginMetroModuleFederation } from '@module-federation/metro-plugin-rnef';
 import { platformAndroid } from '@rnef/platform-android';
 import { platformIOS } from '@rnef/platform-ios';
 import { pluginMetro } from '@rnef/plugin-metro';
 import { zephyrMetroRNEFPlugin } from 'zephyr-metro-plugin';
 
-const isZephyrBuild = process.env.ZEPHYR_BUILD === '1';
-
 export default {
   bundler: pluginMetro(),
   platforms: { ios: platformIOS(), android: platformAndroid() },
-  plugins: [
-    isZephyrBuild ? zephyrMetroRNEFPlugin() : pluginMetroModuleFederation(),
-  ],
+  plugins: [zephyrMetroRNEFPlugin()],
 };
 ```
+
+To bundle with the `localhost` remotes and without uploading, run the command with `ZE_DISABLED=true`; it then bundles like the stock Module Federation command.
 
 Zephyr builds need Zephyr login and a Git repository with at least one commit; the branch and commit come from Git.
 

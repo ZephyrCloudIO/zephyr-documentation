@@ -43,14 +43,14 @@ To enable React Native OTA updates in a host app, also install the native cache 
 
 Metro configuration and publication are separate stages:
 
-| Stage                                 | Purpose                                                                                                                    | Creates dashboard records |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `withZephyr()`                        | Resolves remotes, generates the local Zephyr manifest, and rewrites `ZE_PUBLIC_*` reads when Metro loads its configuration | No                        |
-| `bundle-mf-remote` / `bundle-mf-host` | Resolves remotes for the bundled platform, rewrites matching Module Federation remotes, and uploads the artifacts          | Yes                       |
+| Stage                                 | Purpose                                                                                                                                            | Creates dashboard records |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `withZephyr()`                        | Resolves remotes, generates the local Zephyr manifest, and rewrites `ZE_PUBLIC_*` reads when a `bundle-mf-*` command loads the Metro configuration | No                        |
+| `bundle-mf-remote` / `bundle-mf-host` | Resolves remotes for the bundled platform, rewrites matching Module Federation remotes, and uploads the artifacts                                  | Yes                       |
 
-Loading `withZephyr()` can request `/application-config` and `/build-id`, but those requests do not persist an organization membership, project, application, or application version. Publication reaches `/build-stats`; the first successful upload creates the dashboard entities for that application identity. A token claim of `can_write: true` grants permission to create that identity. It does not mean the records already exist.
+Inside a publication command, `withZephyr()` can request `/application-config` and `/build-id`, but those requests do not persist an organization membership, project, application, or application version. Publication reaches `/build-stats`; the first successful upload creates the dashboard entities for that application identity. A token claim of `can_write: true` grants permission to create that identity. It does not mean the records already exist.
 
-You must register the publication commands through either the React Native CLI configuration or the RNEF plugin below, then run the appropriate `bundle-mf-*` command. `start` and debug `run-ios` / `run-android` builds load Metro configuration but do not publish artifacts. A release build runs a publication command only when its native bundle step is configured to call `bundle-mf-host`; see [Release builds](#release-builds).
+You must register the publication commands through either the React Native CLI configuration or the RNEF plugin below, then run the appropriate `bundle-mf-*` command. `start`, `expo start` and debug `run-ios` / `run-android` builds load Metro configuration, but `withZephyr()` leaves it untouched there: no Zephyr login, no requests, no remote resolution, and no manifest file, so the dev server keeps the remotes from your Metro configuration. A release build runs a publication command only when its native bundle step is configured to call `bundle-mf-host`; see [Release builds](#release-builds).
 
 Set `ZE_DISABLED=true` to build without Zephyr. `withZephyr()` then returns Metro's configuration unchanged, and the `bundle-mf-*` commands bundle like the stock Module Federation commands: no token, no Git reads, no remote resolution, and no upload.
 
@@ -70,7 +70,9 @@ The resulting application UID is `mini-app.mobile.acme`. See [Declarative Config
 
 ### Platform Targets
 
-Metro builds only `ios` and `android` artifacts. Set `withZephyr({ target })` to the platform you bundle; the publication commands resolve remotes for the `--platform` they run with. `target: 'tap-app'` and any other value are rejected before Metro resolves remotes or uploads assets.
+Metro builds only `ios` and `android` artifacts. `withZephyr()` takes the platform from the `bundle-mf-*` command that loads the Metro configuration, so one `metro.config.js` publishes both platforms: `--platform ios` resolves iOS remotes and `--platform android` Android remotes. `target: 'tap-app'` and any other value are rejected before Metro resolves remotes or uploads assets.
+
+`withZephyr({ target })` is optional. Inside a publication command it must equal `--platform`; a different value fails the command before remotes are resolved. Outside one, it makes `withZephyr()` configure Metro for that platform anyway: it signs in, resolves the remotes, writes `assets/zephyr-manifest.json`, and serves it from the dev server. Let only the publication command load an object or promise `metro.config.js` (Node evaluates it once per process), and run one publication command per process; the command fails if it finds a configuration `withZephyr()` evaluated before it started or for another platform.
 
 Each published version belongs to one platform, and a Zephyr [environment](/features/tags-environments#understanding-environments) serves a single version. Use separate iOS and Android environments or tags, such as `production-ios` and `production-android`, and select them with the [`${target}` placeholder](/features/remote-dependencies#per-platform-selectors-with-target).
 
@@ -121,7 +123,6 @@ async function getConfig() {
   const baseConfig = mergeConfig(getDefaultConfig(__dirname), config);
   const zephyrConfig = await withZephyr({
     name: mfConfig.name,
-    target: process.env.ZEPHYR_TARGET === 'android' ? 'android' : 'ios',
   })(baseConfig);
 
   return withModuleFederation(zephyrConfig, mfConfig, {
@@ -242,7 +243,6 @@ const getConfig = async () => {
   const zephyrConfig = await withZephyr({
     name: mfConfig.name,
     remotes: mfConfig.remotes,
-    target: process.env.ZEPHYR_TARGET === 'android' ? 'android' : 'ios',
   })(baseConfig);
 
   return withModuleFederation(zephyrConfig, mfConfig, {
@@ -363,7 +363,7 @@ An app whose bundle ships in the binary is not loaded from an environment URL. T
 `runtimeManifest` makes an app in the binary follow a Zephyr tag or environment at runtime. The selector uses [`zephyr:dependencies`](/features/remote-dependencies) syntax: `@label` selects this app's own tag or environment, `app@label` another app's, and `${target}` is replaced with the platform:
 
 ```js title="metro.config.js"
-withZephyr({ target: 'ios', runtimeManifest: '@production-${target}' });
+withZephyr({ runtimeManifest: '@production-${target}' });
 ```
 
 You can also set it in `zephyr.config.*`. The `withZephyr()` option wins when both set it:

@@ -157,7 +157,6 @@ async function getConfig() {
   const baseConfig = mergeConfig(getDefaultConfig(__dirname), config);
   const zephyrConfig = await withZephyr({
     name: mfConfig.name,
-    target: process.env.ZEPHYR_TARGET === 'android' ? 'android' : 'ios',
   })(baseConfig);
 
   return withModuleFederation(zephyrConfig, mfConfig, {
@@ -326,7 +325,6 @@ const getConfig = async () => {
   const zephyrConfig = await withZephyr({
     name: mfConfig.name,
     remotes: mfConfig.remotes,
-    target: process.env.ZEPHYR_TARGET === 'android' ? 'android' : 'ios',
   })(baseConfig);
 
   return withModuleFederation(zephyrConfig, mfConfig, {

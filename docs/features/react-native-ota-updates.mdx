@@ -117,7 +117,6 @@ async function getConfig() {
   const zephyrConfig = await withZephyr({
     name: mfConfig.name,
     remotes: mfConfig.remotes,
-    target: process.env.ZEPHYR_TARGET === 'android' ? 'android' : 'ios',
   })(baseConfig);
 
   return withModuleFederation(zephyrConfig, mfConfig, mfFlags);
@@ -206,7 +205,7 @@ ZE_ENV=production-android rnef bundle-mf-remote --platform android --dev false
 
 Running `start` or a debug `run-ios` / `run-android` build is not publication. After the first `bundle-mf-remote` upload completes, verify in the Zephyr dashboard that the remote application exists and has a version before configuring an OTA environment or tag.
 
-The host must resolve the same platform that the remote was published for. The publication commands resolve remotes for their `--platform`, and `withZephyr({ target })` should match it.
+The host must resolve the same platform that the remote was published for. The publication commands resolve remotes for their `--platform`, and `withZephyr()` follows it.
 
 ## Build The Host Binary
 
