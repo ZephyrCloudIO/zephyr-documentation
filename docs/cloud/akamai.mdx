@@ -336,13 +336,6 @@ Saving the storage section replaces the whole rule tree of the `ze.yourdomain.co
 
 If the integration's setup never finished, saving retries the setup with the storage settings included.
 
-### Limits
-
-- Zephyr never deletes objects from your bucket, including objects of old or deleted versions, and each build uploads its large files again. Objects that a deployed version still uses must stay in the bucket.
-- A file too large for EdgeKV fails the deploy. Too large means over 999,999 bytes as stored, so roughly 1 MB of text; binary files reach it sooner, from about 500 KB, because bytes from `0x80` up take two bytes. The deploy fails with [ZE20017](/errors/ze20017), naming the file and its size; older build plugins show only a generic upload failure.
-- Files over 500 KB go to the bucket. A file that cannot go to the bucket (HTML, SVG, XML, `zephyr-manifest.json`, `.gz`) and is too large for EdgeKV always fails the deploy. Split or shrink it.
-- Large files are stored only in the bucket of the integration the build uploads to. Environments that deploy to another Akamai integration receive every file through EdgeKV, so a file too large for EdgeKV fails the deploy there.
-
 ## Clean Uninstall and Reset
 
 :::danger Warning
