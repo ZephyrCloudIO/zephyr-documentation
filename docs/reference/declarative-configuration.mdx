@@ -216,8 +216,25 @@ such as Xcode, Gradle, or EAS Build for a React Native release. A non-empty `ZE_
 wins over the file and is used as set, so CI can still choose the environment for a
 single run. The build log names the source, for example
 `Using environment: production-ios (from zephyr.config)`. Without either, the build has
-no environment. See
+no environment. Only the `${target}` placeholder is supported; any other `${...}` fails
+the build. See
 [Deploying to Specific Environments](/features/tags-environments#deploying-to-specific-environments).
+
+:::warning Every upload is labeled
+
+A committed `environment` labels every upload, from any machine and branch. A local
+release build from a feature branch would then move a tag whose only condition is
+**Environment** is `production-ios`. Either add an **isCI** or **branch** condition to
+that tag, or label only CI builds by computing the value in the file, where `undefined`
+means no environment:
+
+```js title="zephyr.config.cjs"
+module.exports = {
+  environment: process.env.CI ? 'production-${target}' : undefined,
+};
+```
+
+:::
 
 ## Alternatives and Precedence
 

@@ -202,7 +202,9 @@ module.exports = {
 };
 ```
 
-A non-empty `ZE_ENV` set for a command wins over the file. Then publish a remote for each platform you support:
+A non-empty `ZE_ENV` set for a command wins over the file. The committed field labels every upload, from any machine and branch, so a local build would move a tag whose only condition is the environment: add an **isCI** or **branch** condition to that tag, or label only CI builds with `environment: process.env.CI ? 'production-${target}' : undefined`. See [Declarative Configuration](/reference/declarative-configuration#environment).
+
+Then publish a remote for each platform you support:
 
 ```bash
 # iOS remote build and upload

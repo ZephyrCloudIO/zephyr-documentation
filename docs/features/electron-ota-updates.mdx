@@ -107,7 +107,7 @@ In the Zephyr dashboard, open the remote's application and set up two things:
 
 Copy the environment URL from the environment's page. It has the form `https://production-{app-uid}-{hash}.{domain}`, and the remote entry is at `/remoteEntry.js` under it.
 
-From now on, `pnpm release` is the whole release process: the build uploads, the tag picks it up, and the environment serves it. Builds without `ZE_ENV=production`, such as local or preview builds, still upload as versions but never reach users.
+From now on, `pnpm release` is the whole release process: the build uploads, the tag picks it up, and the environment serves it. Builds not labeled `production` (neither run with `ZE_ENV=production` nor given `environment: 'production'` in a [`zephyr.config` file](/reference/declarative-configuration#environment)), such as local or preview builds, still upload as versions but never reach users.
 
 :::tip Gate releases on CI
 To release only from CI, add a **CI** condition to the tag next to the **Environment** condition. Local builds labeled `production` then stay out of the environment. See [Tag Conditions](/features/tags-environments#tag-conditions).

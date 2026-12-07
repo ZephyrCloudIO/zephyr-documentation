@@ -196,7 +196,7 @@ rnef bundle-mf-remote --platform ios --dev false
 
 After the first command completes, open the Zephyr dashboard and verify that the inferred or configured application appears with a new version. If no version appears, publication did not complete; Metro configuration logs alone are not deployment confirmation.
 
-To label builds for an environment, set `environment` in the app's [`zephyr.config.*`](/reference/declarative-configuration#environment), for example `environment: 'production-${target}'`, which labels iOS builds `production-ios` and Android builds `production-android`. It also applies in release builds that Xcode, Gradle, or EAS Build run, which do not pass your shell's variables on. A non-empty `ZE_ENV` set for a command wins over the file. See [Deploying to Specific Environments](/features/tags-environments#deploying-to-specific-environments).
+To label builds for an environment, set `environment` in the app's [`zephyr.config.*`](/reference/declarative-configuration#environment), for example `environment: 'production-${target}'`, which labels iOS builds `production-ios` and Android builds `production-android`. It also applies in release builds that Xcode, Gradle, or EAS Build run, which do not pass your shell's variables on. A non-empty `ZE_ENV` set for a command wins over the file. The committed field labels every upload, from any machine and branch, so give the tags that follow it an **isCI** or **branch** condition too, or label only CI builds with `environment: process.env.CI ? 'production-${target}' : undefined`. See [Deploying to Specific Environments](/features/tags-environments#deploying-to-specific-environments).
 
 ### Host Application (Consumer)
 

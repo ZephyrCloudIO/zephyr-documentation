@@ -261,7 +261,7 @@ npx react-native bundle-mf-remote --platform ios --dev false
 npx react-native bundle-mf-remote --platform android --dev false
 ```
 
-A non-empty `ZE_ENV` set for a command wins over the file.
+A non-empty `ZE_ENV` set for a command wins over the file. The committed field labels every upload, from any machine and branch; once a tag follows `yourEnvironment-ios`, give it an **isCI** or **branch** condition too, or label only CI builds with `environment: process.env.CI ? 'yourEnvironment-${target}' : undefined`.
 
 :::tip
 
