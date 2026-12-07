@@ -195,8 +195,8 @@ Details for each input after clicking **Add Integration** under **Akamai**:
 <dt>Upload access key ID / Upload secret key</dt>
 <dd>
   Required. The read/write key limited to your bucket. It is saved as a hidden
-  variable on the Akamai property; see [Security notes](#security-notes). When
-  editing, leave both empty to keep the stored key.
+  variable on the Akamai property. When editing, leave both empty to keep the
+  stored key.
 </dd>
 
 <dt>Set Integration as Default</dt>
@@ -323,7 +323,7 @@ Open the integration's edit screen (see [Updating Deployment Integrations](/clou
 - **Cloud Access Manager key**: enter the version GUID of another active key version to switch to it. It is checked like on create.
 - **Save storage changes on their own**: an edit that changes storage together with the domain, contract, group, product or delimiter is rejected.
 - Saving puts the new settings on a new property version and activates it, which takes a few minutes. The EdgeWorker is not redeployed. If the settings change nothing on the property, no new version is activated.
-- After replacing the upload key, revoke the old one in Object Storage (see [Security notes](#security-notes)).
+- After replacing the upload key, revoke the old one in Object Storage.
 
 :::warning Saving replaces the property's rules
 Saving the storage section replaces the whole rule tree of the `ze.yourdomain.com` property with the rules Zephyr creates.
@@ -335,22 +335,6 @@ Saving the storage section replaces the whole rule tree of the `ze.yourdomain.co
 :::
 
 If the integration's setup never finished, saving retries the setup with the storage settings included.
-
-### Security notes
-
-:::warning Upload key gives write access to what production serves
-The upload key is saved on your Akamai property as the hidden property variables `PMUSER_ZE_OS_UPLOAD_KEY_ID` and `PMUSER_ZE_OS_UPLOAD_SECRET`. Hidden only keeps the values out of Akamai's debug headers: anyone who can view the property can read the key, in every property version that carried it.
-
-With that key they can write any file to the bucket, under any name and content type. That includes replacing the stored files of existing deploys and adding HTML files, and the property serves them on all its hostnames. Zephyr's own checks apply only to uploads made through Zephyr.
-
-- Restrict who can view the property in Akamai to people you would trust to deploy.
-- Use a bucket used only by Zephyr. The property serves objects named `<application>/<hash>` publicly, on every hostname of the property.
-- After replacing the upload key, revoke the old key in Object Storage. Earlier property versions still contain it.
-
-:::
-
-- Give the edge a read-only key. Zephyr rejects a Cloud Access Manager key that holds the upload key, but cannot check that the key is read-only.
-- Zephyr never returns the stored keys; the edit screen shows them as hidden.
 
 ### Limits
 
