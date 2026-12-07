@@ -370,7 +370,7 @@ Publish in dependency order, so each build resolves the environments it depends 
 2. The Host, for each platform.
 3. The shell's release build, for each platform, with `ZE_ENV` set to its environment.
 
-The shell's environment for each platform must exist before its release build, but it needs no version yet: the release build that publishes the shell's first version to it binds it with `runtimeManifest` in one pass. Environments belong to an application, and Zephyr creates an application on its first upload, so build a new shell once without `runtimeManifest`, create its environments, then add `runtimeManifest`.
+The shell's environment for each platform must exist before its release build. In plugin releases after 1.10.0 it needs no version yet: the release build that publishes the shell's first version to it binds it with `runtimeManifest` in one pass. Release 1.10.0 and earlier need the environment to point at a version for the platform first. Environments belong to an application, so create a new shell application before its environments, either with the API (`POST /v2/organization/{organization}/project/{project}/application`) or with one build without `runtimeManifest`.
 
 The first launch after installing has no stored shell manifest, so it loads the build-time default Host. Overrides on the shell environment apply from the next launch. The stored manifest survives app updates, so an updated binary that follows the same shell environment starts with the Host that environment last selected.
 
