@@ -194,14 +194,22 @@ export default {
 };
 ```
 
-Then publish a remote for each platform you support. `ZE_ENV` labels each build with its platform's environment; see [Deploying to Specific Environments](/features/tags-environments#deploying-to-specific-environments):
+Label each build with its platform's environment in the remote's `zephyr.config.*`. Zephyr replaces `${target}` with the build platform, so iOS builds are labeled `production-ios` and Android builds `production-android`; see [Deploying to Specific Environments](/features/tags-environments#deploying-to-specific-environments):
+
+```js title="apps/remote/zephyr.config.cjs"
+module.exports = {
+  environment: 'production-${target}',
+};
+```
+
+A non-empty `ZE_ENV` set for a command wins over the file. Then publish a remote for each platform you support:
 
 ```bash
 # iOS remote build and upload
-ZE_ENV=production-ios rnef bundle-mf-remote --platform ios --dev false
+rnef bundle-mf-remote --platform ios --dev false
 
 # Android remote build and upload
-ZE_ENV=production-android rnef bundle-mf-remote --platform android --dev false
+rnef bundle-mf-remote --platform android --dev false
 ```
 
 Running `start` or a debug `run-ios` / `run-android` build is not publication. After the first `bundle-mf-remote` upload completes, verify in the Zephyr dashboard that the remote application exists and has a version before configuring an OTA environment or tag.
@@ -356,7 +364,7 @@ The cache evicts stale bundles with an LRU policy on cold start. Fresh bundles a
 To deploy an OTA update:
 
 1. Publish a new remote version for `ios` and `android`, each to its platform's environment.
-2. Point the environment that the host depends on at the new version, for each platform. A version-based environment changes when you deploy a version to it. A tag-based environment follows its tag and advances on its own when a newer version matches the tag's conditions, such as a build published with `ZE_ENV`. See [Environment Configuration](/features/tags-environments#environment-configuration).
+2. Point the environment that the host depends on at the new version, for each platform. A version-based environment changes when you deploy a version to it. A tag-based environment follows its tag and advances on its own when a newer version matches the tag's conditions, such as a build labeled by `environment` in `zephyr.config` or by `ZE_ENV`. See [Environment Configuration](/features/tags-environments#environment-configuration).
 3. Wait for polling or call `ZephyrNativeCache.checkForUpdates()`.
 4. Prompt the user or call `ZephyrNativeCache.reloadApp()` when your app is ready to apply the downloaded update.
 

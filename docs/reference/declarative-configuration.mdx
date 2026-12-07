@@ -1,17 +1,18 @@
 ---
 title: Declarative Configuration
-description: Configure Zephyr application identity, remote dependencies, dependency URL behavior, and React Native runtime manifests with zephyr.config files.
+description: Configure Zephyr application identity, remote dependencies, dependency URL behavior, the build environment, and React Native runtime manifests with zephyr.config files.
 head:
   - - meta
     - property: og:description
-      content: Configure Zephyr application identity, remote dependencies, dependency URL behavior, and React Native runtime manifests with zephyr.config files.
+      content: Configure Zephyr application identity, remote dependencies, dependency URL behavior, the build environment, and React Native runtime manifests with zephyr.config files.
 ---
 
 # Declarative Configuration
 
 Zephyr normally infers application identity from Git and `package.json`. Add an
 optional `zephyr.config` file when an application needs explicit identity, remote
-dependency declarations, immutable dependency URLs, or a React Native runtime manifest.
+dependency declarations, immutable dependency URLs, a build environment, or a React
+Native runtime manifest.
 
 ## Create a Configuration File
 
@@ -85,6 +86,7 @@ after changing the file.
 | `remoteDependencies` | `Record<string, string>`  | `package.json` `zephyr:dependencies` | Adds entries and overrides matching aliases.                             |
 | `dependencyUrlMode`  | `'selector' \| 'version'` | `'selector'`                         | Chooses mutable selector URLs or immutable resolved-version URLs.        |
 | `runtimeManifest`    | `string`                  | None                                 | Tag or environment whose manifest a React Native app follows at runtime. |
+| `environment`        | `string`                  | `ZE_ENV`                             | Environment the build is labeled for; a non-empty `ZE_ENV` wins.         |
 
 The configuration is strict. Unknown fields, empty strings, non-string dependency
 references, and unsupported `dependencyUrlMode` values cause the build to fail.
@@ -196,6 +198,27 @@ launch, with its remote overrides and `ZE_PUBLIC_*` values, then refreshes the s
 copy in the background. It needs `zephyr-native-cache` registered. See
 [React Native OTA Updates](/features/react-native-ota-updates#follow-an-environment-from-the-binary).
 
+### `environment`
+
+`environment` labels the build for an environment, as the `ZE_ENV` variable does: a tag
+whose condition is **Environment** is `production-ios` picks up builds labeled
+`production-ios`. `${target}` is replaced with the build target, so one file labels iOS
+builds `production-ios` and Android builds `production-android`:
+
+```js title="zephyr.config.cjs"
+module.exports = {
+  environment: 'production-${target}',
+};
+```
+
+Use it when the bundle is built by a tool that does not pass your shell's variables on,
+such as Xcode, Gradle, or EAS Build for a React Native release. A non-empty `ZE_ENV`
+wins over the file and is used as set, so CI can still choose the environment for a
+single run. The build log names the source, for example
+`Using environment: production-ios (from zephyr.config)`. Without either, the build has
+no environment. See
+[Deploying to Specific Environments](/features/tags-environments#deploying-to-specific-environments).
+
 ## Alternatives and Precedence
 
 You do not need a `zephyr.config` file when Zephyr's inferred values and defaults are
@@ -209,7 +232,9 @@ correct.
 | Remote dependencies | Declared in `package.json` under `zephyr:dependencies` | `remoteDependencies` adds entries and wins by alias.   |
 | Dependency URLs     | Mutable selector URLs                                  | `dependencyUrlMode: 'version'` enables immutable URLs. |
 | Runtime manifest    | Build-time remotes and values in the native binary     | `runtimeManifest` follows a tag or environment.        |
+| Build environment   | `ZE_ENV`, when set                                     | `environment`; a non-empty `ZE_ENV` still wins.        |
 
-Environment variables are not an alternative configuration source for these fields.
-Zephyr does not read identity or remote dependency overrides from the environment, and
-loading the file does not copy values into `process.env`.
+Except for `ZE_ENV`, which overrides `environment`, environment variables are not an
+alternative configuration source for these fields. Zephyr does not read identity or
+remote dependency overrides from the environment, and loading the file does not copy
+values into `process.env`.

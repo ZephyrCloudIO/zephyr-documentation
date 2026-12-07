@@ -363,17 +363,29 @@ Since everything works through Zephyr's API, you can integrate with any CI/CD sy
 
 ## Deploying to Specific Environments
 
-Zephyr now allows you to precisely control deployments to individual environments. To deploy to a specific environment, you can pass the `ZE_ENV` variable during your build process. For example:
+Zephyr now allows you to precisely control deployments to individual environments. A build is labeled for an environment in one of two ways:
 
-```bash
-ZE_ENV=production pnpm nx run team-blue:build
-```
+- The `ZE_ENV` variable, set for the build command:
+
+  ```bash
+  ZE_ENV=production pnpm nx run team-blue:build
+  ```
+
+- The `environment` field of the application's [`zephyr.config` file](/reference/declarative-configuration#environment). `${target}` is replaced with the build target, so `production-${target}` labels iOS builds `production-ios` and Android builds `production-android`. Use it when the build runs where your shell's variables do not reach, such as Xcode, Gradle, or EAS Build:
+
+  ```js title="zephyr.config.cjs"
+  module.exports = {
+    environment: 'production-${target}',
+  };
+  ```
+
+A non-empty `ZE_ENV` wins over the config file, so CI can override a single run. The build log names the source, for example `Using environment: production-ios (from zephyr.config)`.
 
 To enable environment-targeted deployments:
 
 1.  Create an Application Tag with the condition: environment is `{ENVIRONMENT_NAME}`
 2.  Create an Application Environment associated with that tag.
-    For example, if your environment name is `production`, you would set the tag condition to environment is production and run the build using `ZE_ENV=production`.
+    For example, if your environment name is `production`, you would set the tag condition to environment is production and run the build with `ZE_ENV=production`, or with `environment: 'production'` in `zephyr.config`.
 
 ### Managing Who Can Update an Environment
 
