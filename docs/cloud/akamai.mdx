@@ -24,7 +24,7 @@ With this integration, you can leverage your existing Akamai infrastructure to r
 - A registered Zephyr account
 - A registered domain
 - EdgeKV enabled for the Akamai account before the first deployment. Zephyr checks this during setup and initializes EdgeKV when Akamai reports the account as uninitialized.
-- Optional: an Akamai Object Storage bucket you own, for files too large for EdgeKV. See [Large-asset storage](#large-asset-storage).
+- An Akamai Object Storage bucket you own, for files too large for EdgeKV, and a Cloud Access Manager key you create for it. See [Large-asset storage](#large-asset-storage).
 
 :::
 
@@ -62,9 +62,9 @@ Before proceeding, you will need some data from Akamai:
 | EdgeKV                            |  READ-WRITE  |
 | EdgeWorkers                       |  READ-WRITE  |
 | Property Manager (PAPI)           |  READ-WRITE  |
-| Cloud Access Manager              |  READ-WRITE  |
+| Cloud Access Manager              |  READ-ONLY   |
 
-The **Cloud Access Manager** permission is needed only if you turn on [large-asset storage](#large-asset-storage) and let Zephyr create the Cloud Access Manager key. Leave it out otherwise.
+Zephyr only reads Cloud Access Manager, to check the key you create for [large-asset storage](#large-asset-storage). It never creates or changes Cloud Access Manager keys.
 
 - Copy or download token and add `[default]` as a header, so token will look like:
 - If your Akamai account uses account switching, include `account_key` in the same section.
@@ -106,17 +106,22 @@ Zephyr provisions your EdgeWorker on the **Basic Compute** resource tier (`resou
 
 If your contract is only entitled for Dynamic Compute or Enterprise Compute, EdgeWorker creation fails with an Akamai `403 Forbidden` error (`errorCode: EW0401`, `detail: Permission Invalid`), even when your API token has the correct EdgeWorkers permission.
 
-#### 6. Object Storage bucket and keys (optional)
+#### 6. Object Storage bucket and keys
 
-Only needed for [large-asset storage](#large-asset-storage). Skip this step to keep every file in EdgeKV.
+Required for every Akamai integration: files over 500 KB are stored in this bucket. See [Large-asset storage](#large-asset-storage).
 
-- Create a new Akamai Object Storage bucket on a standard (E2 or E3) endpoint and use it only for Zephyr. Its hostname has the form `<bucket>.<region>.linodeobjects.com`, for example `my-bucket.us-iad-10.linodeobjects.com`.
-- Create two access keys limited to this bucket:
-  - an **upload key** with read/write access. The Zephyr worker signs uploads with it.
-  - a **read-only key**. The Akamai edge reads the bucket with it, through a Cloud Access Manager key.
-- Decide who creates the Cloud Access Manager key:
-  - **Zephyr creates it** from the read-only key. Your API client needs the **Cloud Access Manager** READ-WRITE permission (see [API Token](#1-api-token)), and you give Zephyr the read-only key.
-  - **You create it** in Akamai Control Center under **Cloud Access Manager**: create an access key from the read-only key with the AWS SigV4 authentication method on the Standard TLS network, wait until its version is active (about 10 minutes), and copy the version GUID. Your API client needs no Cloud Access Manager permission, and the read-only key is never given to Zephyr.
+1. Create a new Akamai Object Storage bucket on a standard (E2 or E3) endpoint and use it only for Zephyr. Its hostname has the form `<bucket>.<region>.linodeobjects.com`, for example `my-bucket.us-iad-10.linodeobjects.com`.
+2. Create two access keys limited to this bucket:
+   - an **upload key** with read/write access. The Zephyr worker signs uploads with it.
+   - a **read-only key**. The Akamai edge reads the bucket with it, through a Cloud Access Manager key.
+3. In Akamai Control Center, open **Cloud Access Manager** and create an access key from the **read-only** key, not the upload key, with the AWS SigV4 authentication method on the Standard TLS network.
+4. Assign the access key to the same group and contract you enter for the integration ([Contract id](#2-contract-id), [Group id](#3-group-id)).
+5. Wait until the key's version shows **Active**, which takes about 10 minutes.
+6. Copy the version GUID. You enter it as **Access key version GUID**.
+
+:::warning Use a read-only key
+Zephyr cannot check that the Cloud Access Manager key can read the bucket or that it is read-only, because Akamai never returns the key's secret. Create it from a key limited to read access on this bucket.
+:::
 
 ### Configuration Inputs
 
@@ -161,20 +166,18 @@ Details for each input after clicking **Add Integration** under **Akamai**:
   account-switching context.
 </dd>
 
-<dt>Large assets (optional)</dt>
+<dt>Large assets</dt>
 <dd>
-  Fields for [large-asset storage](#large-asset-storage). Leave **Bucket
-  hostname** empty to keep every file in EdgeKV. When you set it, the other
-  fields of this section are required. See [Object Storage bucket and
-  keys](#6-object-storage-bucket-and-keys-optional) for creating the bucket and
-  keys.
+  Fields for [large-asset storage](#large-asset-storage). Required. See [Object
+  Storage bucket and keys](#6-object-storage-bucket-and-keys) for creating the
+  bucket and keys.
 </dd>
 
 <dt>Bucket hostname</dt>
 <dd>
   Your bucket's hostname, for example `my-bucket.us-iad-10.linodeobjects.com`.
-  Only Akamai Object Storage bucket hostnames are accepted. It cannot be changed
-  once saved.
+  Required. Only Akamai Object Storage bucket hostnames are accepted. It cannot
+  be changed once saved.
 </dd>
 
 <dt>Region</dt>
@@ -183,34 +186,17 @@ Details for each input after clicking **Add Integration** under **Akamai**:
   left empty. It cannot be changed once saved.
 </dd>
 
-<dt>Cloud Access Manager key</dt>
-<dd>
-  Who creates the key the Akamai edge reads the bucket with. Choose **Zephyr
-  creates it from a read-only key (API client needs Cloud Access Manager
-  READ-WRITE)** if your API client can have the Cloud Access Manager permission,
-  and enter the read-only key below. Choose **I created it in Control Center
-  (enter its version GUID)** if your API client must not have that permission,
-  and enter the version GUID of the key you created.
-</dd>
-
-<dt>Read-only access key ID / Read-only secret key</dt>
-<dd>
-  Shown when Zephyr creates the Cloud Access Manager key. The read-only key of
-  your bucket. It must be a different key from the upload key, and Zephyr
-  rejects a key that can write to the bucket.
-</dd>
-
 <dt>Access key version GUID</dt>
 <dd>
-  Shown when you created the Cloud Access Manager key yourself. The GUID of an
-  active version of that key, for example
-  `00000000-0000-0000-0000-000000000000`.
+  Required. The GUID of the active version of the Cloud Access Manager key you
+  created, for example `00000000-0000-0000-0000-000000000000`.
 </dd>
 
 <dt>Upload access key ID / Upload secret key</dt>
 <dd>
-  The read/write key limited to your bucket. It is saved as a hidden variable on
-  the Akamai property; see [Security notes](#security-notes).
+  Required. The read/write key limited to your bucket. It is saved as a hidden
+  variable on the Akamai property; see [Security notes](#security-notes). When
+  editing, leave both empty to keep the stored key.
 </dd>
 
 <dt>Set Integration as Default</dt>
@@ -256,13 +242,21 @@ requests. Verify entitlement with your Akamai account team or the [Resource
 tier](#5-resource-tier) check above, then retry the same integration from
 Zephyr. Retry reuses the saved Akamai configuration.
 
-### Retry after a Cloud Access Manager key error
+### Fix a storage check error
 
-If you turned on large-asset storage and Zephyr creates the Cloud Access Manager key:
+Zephyr checks the bucket and the Cloud Access Manager key before it creates anything (see [Checks before saving](#checks-before-saving)). A failed check is shown on the form; no integration is created. Fix the cause and save again.
 
-- **"The Akamai API client has no Cloud Access Manager access"**: grant the API client **Cloud Access Manager** READ-WRITE, or create the key yourself and switch **Cloud Access Manager key** to **I created it in Control Center (enter its version GUID)**. Then retry.
-- **"The Cloud Access Manager key is still activating"**: a new key takes about 10 minutes to become active. Save the integration again, or retry it, in a few minutes. Zephyr finds the key it already created and continues.
-- **Property activation fails because the access key version is not active**: Akamai can refuse a new key version for a few minutes after reporting it as active. When adding storage to an existing integration, save it again a few minutes later. When creating an integration, contact us on [Discord](https://discord.gg/zephyrcloud) before retrying.
+| Message                                                                                                | Fix                                                                                      |
+| :----------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| The upload key cannot write to the bucket                                                              | Check the bucket hostname, and that the upload key has read/write access to this bucket. |
+| No Cloud Access Manager key version with this GUID exists in the Akamai account of the API credentials | Copy the version GUID again, from the account the API token belongs to.                  |
+| Version … is still activating, which takes about 10 minutes                                            | Save again once the version shows **Active**.                                            |
+| Version … is being deleted / is … Use an active version                                                | Enter the GUID of an active version.                                                     |
+| The Cloud Access Manager key … signs for another cloud provider                                        | Create the key with the AWS SigV4 authentication method, for Akamai Object Storage.      |
+| The Cloud Access Manager key … is not assigned to group … with contract …                              | Assign the key to the integration's group and contract in Cloud Access Manager.          |
+| The Cloud Access Manager key … holds the upload key                                                    | Create the Cloud Access Manager key from a separate read-only key.                       |
+
+If property activation fails because the access key version is not active, Akamai is still refusing a key version it just reported as active. Wait a few minutes, then save or retry the integration again.
 
 </Steps>
 
@@ -286,20 +280,14 @@ When Akamai is added as your provider on Zephyr, these properties will be create
 
 - `ze.yourdomain.com`
 
-#### 5. Cloud Access Manager access key
+#### 5. Large-asset storage settings on the property
 
-Only with [large-asset storage](#large-asset-storage), when Zephyr creates the Cloud Access Manager key:
-
-- `ze-object-storage-ze-yourdomain-com`, created from your read-only bucket key
-
-When you replace the read-only key, Zephyr adds a version to this access key. A key holds at most two versions, so Zephyr deletes the older version the property no longer uses.
-
-#### 6. Large-asset storage settings on the property
-
-Only with [large-asset storage](#large-asset-storage), on the `ze.yourdomain.com` property:
+On the `ze.yourdomain.com` property:
 
 - Property variables `PMUSER_ZE_OS_HOSTNAME` and `PMUSER_ZE_OS_REGION` (your bucket), and the hidden variables `PMUSER_ZE_OS_UPLOAD_KEY_ID` and `PMUSER_ZE_OS_UPLOAD_SECRET` (your upload key)
-- A **Stored objects** rule (with a **Stored object errors** child rule) that serves paths whose last segment starts with `__ze_o~` from your bucket, signed with the Cloud Access Manager key. The EdgeWorker, applied by the **Route traffic** rule, does not run on these paths.
+- A **Stored objects** rule (with a **Stored object errors** child rule) that serves paths whose last segment starts with `__ze_o~` from your bucket, signed with your Cloud Access Manager key. The EdgeWorker, applied by the **Route traffic** rule, does not run on these paths.
+
+Zephyr does not create a Cloud Access Manager key; you create it yourself.
 
 ## Large-asset storage
 
@@ -312,19 +300,27 @@ Akamai EdgeKV holds at most 999,999 bytes per value, and the Zephyr worker store
 - Images, fonts, audio, video, archives and PDFs are stored as they are. Other files are stored gzip-compressed.
 - A request for a stored file is answered with a `307` redirect to a path in the same directory, `__ze_o~<application>~<hash>`, which the edge serves straight from the bucket. Browsers follow it; other HTTP clients must follow redirects too.
 - The edge caches a stored object for 7 days, then checks it against the bucket again. Error responses for these paths are not cached by clients.
-- Without a bucket, or with a worker or build plugin that does not support large-asset storage, every file goes to EdgeKV as before.
+- With a worker or build plugin that does not support large-asset storage, every file goes to EdgeKV as before.
 
-To turn it on when you add the integration, fill in the **Large assets (optional)** section of the form (see [Configuration Inputs](#configuration-inputs)) after preparing the [bucket and keys](#6-object-storage-bucket-and-keys-optional).
+Fill in the **Large assets** section of the form (see [Configuration Inputs](#configuration-inputs)) after preparing the [bucket and keys](#6-object-storage-bucket-and-keys).
 
-Before creating anything, Zephyr checks the keys against the bucket: it writes and deletes a small test object under `__ze_probe/` with the upload key and, when Zephyr creates the Cloud Access Manager key, checks that the read-only key can read the bucket but cannot write to it.
+### Checks before saving
 
-### Add or change storage on an existing integration
+On create and on every edit, before anything is provisioned, Zephyr checks:
 
-Open the integration's edit screen (see [Updating Deployment Integrations](/cloud/updating-integrations)) and fill in or change the **Large assets (optional)** section.
+- the upload key can write to the bucket: it writes and deletes a small test object under `__ze_probe/`.
+- the Cloud Access Manager key version, with read-only Cloud Access Manager calls. The version must exist in the Akamai account of the API token, be **Active**, sign for Akamai Object Storage, belong to a key assigned to the integration's group and contract, and not hold the upload key.
+
+Zephyr cannot check that the key can read the bucket or that it is read-only. Create it from a read-only key. See [Fix a storage check error](#fix-a-storage-check-error) for the messages.
+
+### Edit storage on an existing integration
+
+Open the integration's edit screen (see [Updating Deployment Integrations](/cloud/updating-integrations)). The **Large assets** section is required on every edit. An integration created without storage must add it before any other change can be saved; **Update Version** for the worker still works without it.
 
 - **Worker version**: the integration must run a worker version that supports large-asset storage. If it does not, saving fails with "Akamai worker version … does not support large-asset storage". Update the worker first with **Update Version**, as described in [Updating Deployment Integrations](/cloud/updating-integrations#apply-the-worker-update).
 - **Bucket**: **Bucket hostname** and **Region** cannot be changed once set, because deployed versions keep their large files in that bucket.
-- **Keys**: stored keys are never shown again. Leave a key's ID and secret empty to keep it, or enter both to replace it. You can also switch the **Cloud Access Manager key** mode.
+- **Upload key**: the stored key is never shown again. Leave its ID and secret empty to keep it, or enter both to replace it.
+- **Cloud Access Manager key**: enter the version GUID of another active key version to switch to it. It is checked like on create.
 - **Save storage changes on their own**: an edit that changes storage together with the domain, contract, group, product or delimiter is rejected.
 - Saving puts the new settings on a new property version and activates it, which takes a few minutes. The EdgeWorker is not redeployed. If the settings change nothing on the property, no new version is activated.
 - After replacing the upload key, revoke the old one in Object Storage (see [Security notes](#security-notes)).
@@ -353,14 +349,14 @@ With that key they can write any file to the bucket, under any name and content 
 
 :::
 
-- Give the edge a read-only key. When Zephyr creates the Cloud Access Manager key, it refuses a read-only key that can write to the bucket, or that is the same as the upload key.
+- Give the edge a read-only key. Zephyr rejects a Cloud Access Manager key that holds the upload key, but cannot check that the key is read-only.
 - Zephyr never returns the stored keys; the edit screen shows them as hidden.
 
 ### Limits
 
 - Zephyr never deletes objects from your bucket, including objects of old or deleted versions, and each build uploads its large files again. Objects that a deployed version still uses must stay in the bucket.
-- A file too large for EdgeKV fails the deploy, with or without a bucket. Too large means over 999,999 bytes as stored, so roughly 1 MB of text; binary files reach it sooner, from about 500 KB, because bytes from `0x80` up take two bytes. The deploy fails with [ZE20017](/errors/ze20017), naming the file and its size; older build plugins show only a generic upload failure. Before, such a file was uploaded without an error and then answered `404`. Existing integrations behave this way once their worker is updated.
-- The way out is a bucket: files over 500 KB then go there. A file that cannot go to the bucket (HTML, SVG, XML, `zephyr-manifest.json`, `.gz`) and is too large for EdgeKV has no way out: it always fails the deploy. Split or shrink it.
+- A file too large for EdgeKV fails the deploy. Too large means over 999,999 bytes as stored, so roughly 1 MB of text; binary files reach it sooner, from about 500 KB, because bytes from `0x80` up take two bytes. The deploy fails with [ZE20017](/errors/ze20017), naming the file and its size; older build plugins show only a generic upload failure.
+- Files over 500 KB go to the bucket. A file that cannot go to the bucket (HTML, SVG, XML, `zephyr-manifest.json`, `.gz`) and is too large for EdgeKV always fails the deploy. Split or shrink it.
 - Large files are stored only in the bucket of the integration the build uploads to. Environments that deploy to another Akamai integration receive every file through EdgeKV, so a file too large for EdgeKV fails the deploy there.
 
 ## Clean Uninstall and Reset
@@ -486,8 +482,8 @@ send()
 
 ### Remove large-asset storage resources
 
-If you used [large-asset storage](#large-asset-storage), after deleting the property:
+After deleting the property:
 
-1. In Akamai Control Center, open **Cloud Access Manager** and delete the access key `ze-object-storage-ze-yourdomain-com` (or the key you created yourself).
+1. In Akamai Control Center, open **Cloud Access Manager** and delete the access key you created for the bucket.
 2. In Object Storage, revoke the upload key and the read-only key.
 3. Delete the bucket's objects, then the bucket. Zephyr never deletes them.
