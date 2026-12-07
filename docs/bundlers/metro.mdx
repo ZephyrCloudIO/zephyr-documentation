@@ -375,7 +375,7 @@ module.exports = {
 };
 ```
 
-The publication commands resolve the label's alias URL, never a version URL, and fail when the label does not exist for the bundled platform. Each launch applies the `zephyr-manifest.json` stored by the previous launch, then refreshes the stored copy in the background. Until a launch has stored a copy, as on the first launch after installing, the app keeps its build-time remotes and values. Apps without `zephyr-native-cache` registered always keep them.
+The publication commands resolve the label's alias URL, never a version URL. The label must exist, but it needs no version yet: the build that publishes its first version for the platform binds it in one pass. They fail when the label does not exist or serves another platform's version. Labels belong to an application, which Zephyr creates on its first upload, so build a new app once without `runtimeManifest` and create its labels first. Each launch applies the `zephyr-manifest.json` stored by the previous launch, then refreshes the stored copy in the background. Until a launch has stored a copy, as on the first launch after installing, the app keeps its build-time remotes and values. Apps without `zephyr-native-cache` registered always keep them.
 
 The [Native Shell + Host architecture](/features/react-native-native-shell) builds on this option to control installed apps from one environment.
 

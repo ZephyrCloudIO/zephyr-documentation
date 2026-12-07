@@ -256,7 +256,7 @@ At runtime:
 
 Until a launch has stored a copy, as on the first launch after installing, the app keeps its build-time remotes and values. Apps without `zephyr-native-cache` registered always keep them. The stored copy lives in the app's documents (iOS) or files (Android) directory, so it survives app updates that keep the same `runtimeManifest` label. Native cache polling does not watch this manifest; the launch-time refresh does.
 
-The publication commands resolve the label's alias URL, never a version URL, and fail when the label has no version for the bundled platform. Publish the app to that environment once before you add `runtimeManifest`. With `dependencyUrlMode: 'version'`, the manifest lists pinned version URLs, so only remote overrides change the loaded remotes.
+The publication commands resolve the label's alias URL, never a version URL. The label must exist, but it needs no version yet: the build that publishes the app's first version for the platform to that label binds it in one pass. The build fails when the label does not exist or serves another platform's version. Labels belong to an application, which Zephyr creates on its first upload, so build a new app once without `runtimeManifest` and create its labels before you add it. With `dependencyUrlMode: 'version'`, the manifest lists pinned version URLs, so only remote overrides change the loaded remotes.
 
 ## Apply Updates In The App
 

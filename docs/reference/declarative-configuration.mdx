@@ -188,8 +188,11 @@ module.exports = {
 
 Every integration accepts the field, but only the Metro and Re.Pack plugins act on it.
 Their `withZephyr({ runtimeManifest })` option wins over the config file. The build
-resolves the label's alias URL, never a version URL, and reports an error when the label
-has no deployment for the build platform. Use separate labels per platform.
+resolves the label's alias URL, never a version URL. The label must exist, but it needs no
+version yet: the build that publishes its first version for the platform can bind it. The
+build reports an error when the label does not exist or serves another platform's
+version. A new application gets its labels only after its first upload, so build it once
+without `runtimeManifest` and create the labels first. Use separate labels per platform.
 
 At runtime, the app applies the label's `zephyr-manifest.json` stored by the previous
 launch, with its remote overrides and `ZE_PUBLIC_*` values, then refreshes the stored
