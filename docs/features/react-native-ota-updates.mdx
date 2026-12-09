@@ -194,15 +194,15 @@ export default {
 };
 ```
 
-Label each build with its platform's environment in the remote's `zephyr.config.*`. Zephyr replaces `${target}` with the build platform, so iOS builds are labeled `production-ios` and Android builds `production-android`; see [Deploying to Specific Environments](/features/tags-environments#deploying-to-specific-environments):
+Give each build its platform's Build Env in the remote's `zephyr.config.*`. `buildEnv` is the config-file form of `ZE_ENV`: the Build Env of the upload, which a tag's **Build Env** condition matches, not the name of an application environment. Zephyr replaces `${target}` with the build platform, so iOS builds get the Build Env `production-ios` and Android builds `production-android`; see [Deploying to Specific Environments](/features/tags-environments#deploying-to-specific-environments):
 
 ```js title="apps/remote/zephyr.config.cjs"
 module.exports = {
-  environment: 'production-${target}',
+  buildEnv: 'production-${target}',
 };
 ```
 
-A non-empty `ZE_ENV` set for a command wins over the file. The committed field labels every upload, from any machine and branch, so a local build would move a tag whose only condition is the environment: add an **isCI** or **branch** condition to that tag, or label only CI builds with `environment: process.env.CI ? 'production-${target}' : undefined`. See [Declarative Configuration](/reference/declarative-configuration#environment).
+A non-empty `ZE_ENV` set for a command wins over the file. The committed field applies to every upload, from any machine and branch, so a local build would move a tag whose only condition is that Build Env: add an **isCI** or **branch** condition to that tag, or set it only for CI builds with `buildEnv: process.env.CI ? 'production-${target}' : undefined`. See [Declarative Configuration](/reference/declarative-configuration#buildenv).
 
 Then publish a remote for each platform you support:
 
@@ -366,7 +366,7 @@ The cache evicts stale bundles with an LRU policy on cold start. Fresh bundles a
 To deploy an OTA update:
 
 1. Publish a new remote version for `ios` and `android`, each to its platform's environment.
-2. Point the environment that the host depends on at the new version, for each platform. A version-based environment changes when you deploy a version to it. A tag-based environment follows its tag and advances on its own when a newer version matches the tag's conditions, such as a build labeled by `environment` in `zephyr.config` or by `ZE_ENV`. See [Environment Configuration](/features/tags-environments#environment-configuration).
+2. Point the environment that the host depends on at the new version, for each platform. A version-based environment changes when you deploy a version to it. A tag-based environment follows its tag and advances on its own when a newer version matches the tag's conditions, such as a build whose Build Env comes from `buildEnv` in `zephyr.config` or from `ZE_ENV`. See [Environment Configuration](/features/tags-environments#environment-configuration).
 3. Wait for polling or call `ZephyrNativeCache.checkForUpdates()`.
 4. Prompt the user or call `ZephyrNativeCache.reloadApp()` when your app is ready to apply the downloaded update.
 

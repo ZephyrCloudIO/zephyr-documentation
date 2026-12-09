@@ -245,23 +245,23 @@ const styles = StyleSheet.create({
 
 ### Step 4: Bundle Your Mini Application
 
-Once configured, bundle your mini application for each platform. A Zephyr environment serves a single version, and each version is built for one platform, so label the iOS and Android builds with separate environments. Set the label in the mini application's `zephyr.config.cjs`; Zephyr replaces `${target}` with `ios` or `android`:
+Once configured, bundle your mini application for each platform. A Zephyr environment serves a single version, and each version is built for one platform, so give the iOS and Android builds separate Build Envs, the label a tag's **Build Env** condition matches. Set it with `buildEnv` in the mini application's `zephyr.config.cjs`; Zephyr replaces `${target}` with `ios` or `android`:
 
 ```js title="zephyr.config.cjs"
 module.exports = {
-  environment: 'yourEnvironment-${target}',
+  buildEnv: 'yourEnvironment-${target}',
 };
 ```
 
 ```bash
-# Bundle for iOS (labeled yourEnvironment-ios)
+# Bundle for iOS (Build Env yourEnvironment-ios)
 npx react-native bundle-mf-remote --platform ios --dev false
 
-# Bundle for Android (labeled yourEnvironment-android)
+# Bundle for Android (Build Env yourEnvironment-android)
 npx react-native bundle-mf-remote --platform android --dev false
 ```
 
-A non-empty `ZE_ENV` set for a command wins over the file. The committed field labels every upload, from any machine and branch; once a tag follows `yourEnvironment-ios`, give it an **isCI** or **branch** condition too, or label only CI builds with `environment: process.env.CI ? 'yourEnvironment-${target}' : undefined`.
+A non-empty `ZE_ENV` set for a command wins over the file. The committed field applies to every upload, from any machine and branch; once a tag matches the Build Env `yourEnvironment-ios`, give it an **isCI** or **branch** condition too, or set it only for CI builds with `buildEnv: process.env.CI ? 'yourEnvironment-${target}' : undefined`.
 
 :::tip
 
