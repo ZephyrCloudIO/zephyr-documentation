@@ -169,4 +169,6 @@ A production build downloads each remote as Zephyr resolved it for the platform:
 - two files of a remote share a file name, because Re.Pack loads local files by name;
 - `@callstack/repack` is older than 5.1.
 
+The plugin loads every script through `ScriptManager.shared.hooks.load`, and Re.Pack stops at the first tap that loads a script. Do not add your own `load` tap: one added before the plugin's turns the embedded fallback off, and one added after it never runs.
+
 At runtime the app loads each remote from the network first. When the network cannot serve a remote's manifest or container, the app logs `[zephyr-embed] <remote>: network unavailable; using the copy embedded in the app` and loads every file of that remote from the app. The limits are the same as for Metro; see [Metro: Embedded Remotes](/bundlers/metro#at-runtime).

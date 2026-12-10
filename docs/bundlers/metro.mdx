@@ -409,7 +409,7 @@ A production `bundle-mf-host` run, which is what a [release build](#release-buil
 The embedded copy is the last resort. The app decides for each remote when that remote's manifest loads:
 
 1. **Network.** The app loads what the remote's URL serves, as it does without the option.
-2. **Cached version.** When the manifest request fails, the app reuses the last manifest the network served, if `zephyr-native-cache` still has that version's container. It logs `[zephyr-embed] <remote>: network unavailable; using the cached version`.
+2. **Cached version.** When the manifest request fails, the app reuses the last manifest the network served, if `zephyr-native-cache` has every bundle that manifest lists. It logs `[zephyr-embed] <remote>: network unavailable; using the cached version`. A launch caches only the bundles it loads, and the [update check](/features/react-native-ota-updates#apply-updates-in-the-app) downloads the rest, so a version that is only partly cached is not used.
 3. **Embedded copy.** Otherwise every bundle of that remote comes from the app. It logs `[zephyr-embed] <remote>: network unavailable; using the copy embedded in the app`, and [`useCacheStatus`](/features/react-native-ota-updates#runtime-behavior) reports the status `embedded`.
 
 A remote never mixes versions: after it falls back, all its bundles come from the same copy. An app that does not call `ZephyrNativeCache.register()` logs `[zephyr-embed] <remote>: zephyr-native-cache is not registered` and behaves as if the option were off.
