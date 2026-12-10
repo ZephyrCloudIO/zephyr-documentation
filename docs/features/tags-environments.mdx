@@ -384,7 +384,7 @@ Zephyr now allows you to precisely control deployments to individual environment
   };
   ```
 
-A non-empty `ZE_ENV` wins over the config file, so CI can override a single run. The build log names the source, for example `Using build env: production-ios (from zephyr.config)`.
+A non-empty `ZE_ENV` wins over the config file, so CI can override a single run. The build log names the source, for example `Using build env: production-ios (from zephyr.config)`. `buildEnv` needs a Zephyr plugin release after 1.10.0; release 1.10.0 and earlier reject it as an unknown field and fail the build with `ZE40002`, even when its value is `undefined`.
 
 :::warning Every upload gets the Build Env
 

@@ -202,7 +202,7 @@ module.exports = {
 };
 ```
 
-A non-empty `ZE_ENV` set for a command wins over the file. The committed field applies to every upload, from any machine and branch, so a local build would move a tag whose only condition is that Build Env: add an **isCI** or **branch** condition to that tag, or set it only for CI builds with `buildEnv: process.env.CI ? 'production-${target}' : undefined`. See [Declarative Configuration](/reference/declarative-configuration#buildenv).
+A non-empty `ZE_ENV` set for a command wins over the file. `buildEnv` needs a `zephyr-metro-plugin` release after 1.10.0; 1.10.0 and earlier fail the build with `ZE40002`. The committed field applies to every upload, from any machine and branch, so a local build would move a tag whose only condition is that Build Env: add an **isCI** or **branch** condition to that tag, or set it only for CI builds with `buildEnv: process.env.CI ? 'production-${target}' : undefined`. See [Declarative Configuration](/reference/declarative-configuration#buildenv).
 
 Then publish a remote for each platform you support:
 
