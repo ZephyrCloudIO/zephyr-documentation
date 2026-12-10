@@ -50,6 +50,11 @@ Tags use flexible condition rules to decide which version to serve. You can comb
 - Important for multi-platform applications
 - Example: Web versions vs mobile versions
 
+**Build Env tags**: Point to versions whose Build Env matches, the label a build gets from `ZE_ENV` or the `buildEnv` field of `zephyr.config` (see [Deploying to Specific Environments](#deploying-to-specific-environments))
+
+- Lets a release build move a tag, and the environment that follows it, without a manual step
+- Example: All versions whose Build Env is `production`
+
 You can create sophisticated rules by combining conditions. A "stable" tag might point to versions that are from the main branch, built by CI, and match a version pattern - ensuring only production-ready builds are served.
 
 ### Who Appears in the User List
@@ -345,7 +350,7 @@ This lets you safely test new features with a subset of users while keeping the 
 
 ## Managing Tags and Environments
 
-Open the application, then go to **DevOps → Tags** or **DevOps → Environments**. Create a tag with **New Tag**. Add rules with **Add Condition** and **Add Group**. Condition types are Branch, Version, User, Target, Git Tag, Environment, and CI Status.
+Open the application, then go to **DevOps → Tags** or **DevOps → Environments**. Create a tag with **New Tag**. Add rules with **Add Condition** and **Add Group**. Condition types are Branch, Version, User, Target, Git Tag, Build Env, and CI Status.
 
 The Zephyr dashboard provides full control over your tags and environments. You can create, update, and delete them, view their history, and see exactly which versions they're currently serving.
 
@@ -363,17 +368,35 @@ Since everything works through Zephyr's API, you can integrate with any CI/CD sy
 
 ## Deploying to Specific Environments
 
-Zephyr now allows you to precisely control deployments to individual environments. To deploy to a specific environment, you can pass the `ZE_ENV` variable during your build process. For example:
+Zephyr now allows you to precisely control deployments to individual environments. Each build can carry a **Build Env**, a label that a tag's **Build Env** condition matches. It is not the name of an application environment, although the two often share a name. A build gets its Build Env in one of two ways:
 
-```bash
-ZE_ENV=production pnpm nx run team-blue:build
-```
+- The `ZE_ENV` variable, set for the build command, sets the build's Build Env:
+
+  ```bash
+  ZE_ENV=production pnpm nx run team-blue:build
+  ```
+
+- The `buildEnv` field of the application's [`zephyr.config` file](/reference/declarative-configuration#buildenv), the config-file form of `ZE_ENV`. `${target}` is replaced with the build target, so `production-${target}` gives iOS builds the Build Env `production-ios` and Android builds `production-android`. Use it when the build runs where your shell's variables do not reach, such as Xcode, Gradle, or EAS Build:
+
+  ```js title="zephyr.config.cjs"
+  module.exports = {
+    buildEnv: 'production-${target}',
+  };
+  ```
+
+A non-empty `ZE_ENV` wins over the config file, so CI can override a single run. The build log names the source, for example `Using build env: production-ios (from zephyr.config)`. `buildEnv` needs a Zephyr plugin release after 1.10.0; release 1.10.0 and earlier reject it as an unknown field and fail the build with `ZE40002`, even when its value is `undefined`.
+
+:::warning Every upload gets the Build Env
+
+Unlike a `ZE_ENV` prefix on one command, a committed `buildEnv` applies to every upload, from any machine and branch, so a local build would move a tag whose only condition is that Build Env. Add an **isCI** or **branch** condition to such a tag, or set it only for CI builds with `buildEnv: process.env.CI ? 'production-${target}' : undefined` (`undefined` means no Build Env). See [Declarative Configuration](/reference/declarative-configuration#buildenv).
+
+:::
 
 To enable environment-targeted deployments:
 
-1.  Create an Application Tag with the condition: environment is `{ENVIRONMENT_NAME}`
+1.  Create an Application Tag with the condition: Build Env is `{BUILD_ENV}`
 2.  Create an Application Environment associated with that tag.
-    For example, if your environment name is `production`, you would set the tag condition to environment is production and run the build using `ZE_ENV=production`.
+    For example, to deploy to an environment named `production`, you would set the tag condition to Build Env is `production` and run the build with `ZE_ENV=production`, or with `buildEnv: 'production'` in `zephyr.config`.
 
 ### Managing Who Can Update an Environment
 

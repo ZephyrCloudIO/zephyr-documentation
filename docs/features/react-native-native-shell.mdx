@@ -186,6 +186,8 @@ module.exports = {
   },
   // Installed shells follow the shell's own production environment.
   runtimeManifest: '@production-${target}',
+  // Build Env production-ios or production-android, also inside Xcode and Gradle.
+  buildEnv: 'production-${target}',
 };
 ```
 
@@ -317,23 +319,24 @@ module.exports = {
     remote_blue: 'remote_blue@production-${target}',
     remote_green: 'remote_green@production-${target}',
   },
+  buildEnv: 'production-${target}',
 };
 ```
 
 Wrap each remote in its own error boundary and `Suspense` fallback, so one failing remote does not take the Host down. Publish the Host with `bundle-mf-remote`:
 
 ```bash
-ZE_ENV=production-ios ZEPHYR_BUILD=1 ZEPHYR_TARGET=ios rnef bundle-mf-remote --platform ios --dev false
+ZEPHYR_BUILD=1 ZEPHYR_TARGET=ios rnef bundle-mf-remote --platform ios --dev false
 ```
 
 The Host does not need `zephyr-native-cache` or its runtime plugin. The shell's runtime plugins register globally, so they also handle the Host's remotes.
 
 ## Remotes
 
-Remotes are ordinary Metro Module Federation remotes with `import: false` shared dependencies. Publish them before the Host, for each platform:
+Remotes are ordinary Metro Module Federation remotes with `import: false` shared dependencies. Give each one `buildEnv: 'production-${target}'` in its `zephyr.config.*`, like the Host, and publish them before the Host, for each platform:
 
 ```bash
-ZE_ENV=production-ios ZEPHYR_BUILD=1 ZEPHYR_TARGET=ios rnef bundle-mf-remote --platform ios --dev false
+ZEPHYR_BUILD=1 ZEPHYR_TARGET=ios rnef bundle-mf-remote --platform ios --dev false
 ```
 
 ## Build Modes
@@ -368,9 +371,13 @@ Publish in dependency order, so each build resolves the environments it depends 
 
 1. The remotes, for each platform.
 2. The Host, for each platform.
-3. The shell's release build, for each platform, with `ZE_ENV` set to its environment.
+3. The shell's release build, for each platform.
 
-A shell build with `runtimeManifest` fails while the shell has no version in that platform's environment, because the selector cannot resolve. For the first build on each platform, build without `runtimeManifest` and publish it with `ZE_ENV`, then add `runtimeManifest` back and rebuild.
+Each app's `buildEnv: 'production-${target}'` gives its builds the Build Env `production-ios` or `production-android`, so a tag with the condition **Build Env** is `production-ios` picks them up. `buildEnv` is the config-file form of `ZE_ENV`, not the name of an application environment. It applies inside Xcode and Gradle, which do not pass your shell's `ZE_ENV` on; a non-empty `ZE_ENV` still wins over the file. `buildEnv` needs a `zephyr-metro-plugin` release after 1.10.0; 1.10.0 and earlier fail the build with `ZE40002`. See [Declarative Configuration](/reference/declarative-configuration#buildenv).
+
+The committed field applies to every upload, from any machine and branch, so a local release build would move these tags too. Add an **isCI** or **branch** condition to each tag, or set it only for CI builds with `buildEnv: process.env.CI ? 'production-${target}' : undefined`.
+
+A shell build with `runtimeManifest` fails while the shell has no version in that platform's environment, because the selector cannot resolve. For the first build on each platform, build without `runtimeManifest`, then add it back and rebuild.
 
 The first launch after installing has no stored shell manifest, so it loads the build-time default Host. Overrides on the shell environment apply from the next launch. The stored manifest survives app updates, so an updated binary that follows the same shell environment starts with the Host that environment last selected.
 
