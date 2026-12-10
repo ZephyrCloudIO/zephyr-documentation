@@ -173,6 +173,12 @@ export const Errors = {
     message: 'JWT invalid.',
     kind: 'build',
   },
+  /** Cannot embed remotes in the app */
+  ERR_EMBED_REMOTES: {
+    id: '039',
+    message: 'Cannot embed remotes in the app.',
+    kind: 'build',
+  },
   /** Max payload size exceeded */
   ERR_MAX_PAYLOAD_SIZE_EXCEEDED: {
     id: '037',

@@ -1,0 +1,60 @@
+---
+title: 'ZE10039: Cannot embed remotes in the app'
+description: 'ZE10039: A React Native build with embedRemotes could not download a remote to ship inside the app'
+head:
+  - - meta
+    - property: og:description
+      content: 'ZE10039: A React Native build with embedRemotes could not download a remote to ship inside the app'
+---
+
+import { getErrorMessage } from '../../lib/error-helpers.ts';
+import { ErrorInfo } from '../../components/errors/info.tsx';
+import { Steps } from '@rspress/core/theme';
+
+# {getErrorMessage('ZE10039')}
+
+::: tip Quick Help
+The fastest way to resolve this error is to [join our Discord](https://discord.gg/zephyrcloud) and leave a message - our team is ready to help!
+:::
+
+<ErrorInfo code="ZE10039" terminal />
+
+This error occurs in a production React Native build whose `zephyr.config.*` sets [`embedRemotes`](/reference/declarative-configuration#embedremotes). The build ships a copy of each remote inside the app, and it stops when it cannot get a complete copy. The message names the remote and the cause.
+
+## Debugging the error
+
+<Steps>
+
+### Read the cause in the message
+
+| Message                                                  | Cause                                                                                       |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `remote "<name>" did not resolve to a Zephyr deployment` | The remote has no Zephyr dependency, or its selector matches no version for this platform.  |
+| `remote "<name>": GET <url> returned HTTP <status>`      | A file the remote's `mf-manifest.json` lists is not served.                                 |
+| `remote "<name>": GET <url> failed`                      | The build machine could not reach the remote's URL.                                         |
+| `remote "<name>": files "<a>" and "<b>" share a name`    | Re.Pack loads embedded files by file name, so two files of one remote cannot share a name.  |
+| `embedRemotes requires @callstack/repack 5.1 or newer`   | The Re.Pack host uses a version without the `ScriptManager` hooks that load embedded files. |
+
+### Fix the remote's selector
+
+Check the remote's entry in [`zephyr:dependencies`](/features/remote-dependencies) or `remoteDependencies`. The tag or environment must have a version for the platform you are building. With a `${target}` selector, an iOS build needs `production-ios` and an Android build needs `production-android`.
+
+### Check that the build machine reaches the remote
+
+Open the URL from the message on the machine that runs the build. A build behind a proxy or a firewall needs access to the remote's Zephyr URL.
+
+### Leave the remote out
+
+To build without embedding a remote, add it to `exclude`. The app then loads that remote from the network only:
+
+```ts title="zephyr.config.ts"
+import type { ZephyrMetroConfig } from 'zephyr-metro-plugin';
+
+export default {
+  embedRemotes: { exclude: ['analytics'] },
+} satisfies ZephyrMetroConfig;
+```
+
+</Steps>
+
+See [Metro: Embedded Remotes](/bundlers/metro#embedded-remotes) and [Re.Pack: Embedded Remotes](/bundlers/repack#embedded-remotes).

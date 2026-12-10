@@ -148,3 +148,25 @@ module.exports = withZephyr({
 ```
 
 Write the selector in plain quotes, not a template literal. Selector syntax, runtime behavior, and the `zephyr-native-cache` requirement are the same as for Metro; see [Metro: Runtime Manifest](/bundlers/metro#runtime-manifest). In Re.Pack, a `runtimeManifest` that cannot be resolved is reported like other Zephyr configuration errors: it fails the build with `ZE_FAIL_BUILD=true` or in CI with `ZE_CI_TOKEN`, and is logged otherwise.
+
+## Embedded Remotes
+
+Set `embedRemotes` in [`zephyr.config.*`](/reference/declarative-configuration#embedremotes) to ship a copy of the host's remotes inside the iOS and Android app, so a fresh install that opens without a connection can load them:
+
+```ts title="zephyr.config.ts"
+import type { ZephyrRepackConfig } from 'zephyr-repack-plugin';
+
+export default {
+  embedRemotes: true,
+} satisfies ZephyrRepackConfig;
+```
+
+`embedRemotes` is a `zephyr.config.*` field, not a `withZephyr()` option. `true` embeds every declared remote, and `{ exclude: ['analytics'] }` leaves the named remotes out. It needs `@callstack/repack` 5.1 or newer, and it does not need `zephyr-native-cache`.
+
+A production build downloads each remote as Zephyr resolved it for the platform: its `mf-manifest.json` and every JavaScript file the manifest lists. It writes them where Re.Pack copies local chunks, which is `--assets-dest` on iOS and the `--bundle-output` directory on Android, so the native build packages them. Other build modes skip embedding. The build fails with [`ZE10039`](/errors/ze10039) and names the cause when:
+
+- a remote did not resolve, or one of its files cannot be downloaded;
+- two files of a remote share a file name, because Re.Pack loads local files by name;
+- `@callstack/repack` is older than 5.1.
+
+At runtime the app loads each remote from the network first. When the network cannot serve a remote's manifest or container, the app logs `[zephyr-embed] <remote>: network unavailable; using the copy embedded in the app` and loads every file of that remote from the app. The limits are the same as for Metro; see [Metro: Embedded Remotes](/bundlers/metro#at-runtime).

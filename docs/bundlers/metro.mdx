@@ -379,6 +379,48 @@ The publication commands resolve the label's alias URL, never a version URL, and
 
 The [Native Shell + Host architecture](/features/react-native-native-shell) builds on this option to control installed apps from one environment.
 
+## Embedded Remotes
+
+Remotes load from the network, so a freshly installed app that opens without a connection has none. Set `embedRemotes` in [`zephyr.config.*`](/reference/declarative-configuration#embedremotes) to ship a copy of every remote the host declares inside the iOS and Android app:
+
+```ts title="zephyr.config.ts"
+import type { ZephyrMetroConfig } from 'zephyr-metro-plugin';
+
+export default {
+  embedRemotes: true,
+} satisfies ZephyrMetroConfig;
+```
+
+`embedRemotes` is a `zephyr.config.*` field, not a `withZephyr()` option. `true` embeds every declared remote, and `{ exclude: ['analytics'] }` leaves the named remotes out.
+
+The host needs [`zephyr-native-cache`](/features/react-native-ota-updates#register-the-cache-at-startup) installed and registered, because its native module reads the embedded files. Keep `zephyr-metro-plugin` and `zephyr-native-cache` on the same version, and rebuild the native app after updating them.
+
+### At Build Time
+
+A production `bundle-mf-host` run, which is what a [release build](#release-builds) runs, downloads each remote as Zephyr resolved it for the platform: its `mf-manifest.json`, container, exposed modules, and shared bundles. It writes them as `zephyr-remote-*` files next to `--bundle-output` (on iOS, into `--assets-dest` when set), where the Xcode and Gradle bundle steps package them into the app. The build log lists each embedded remote and that directory.
+
+- Development bundles and `bundle-mf-remote` skip embedding, so a host can share its `zephyr.config.*` with its remotes.
+- The build fails with [`ZE10039`](/errors/ze10039) and names the remote when a remote did not resolve or one of its files cannot be downloaded. Fix the remote, or add it to `exclude`.
+- The build warns when `zephyr-native-cache` is not installed.
+- Zephyr does not upload the embedded files with the host's own version.
+
+### At Runtime
+
+The embedded copy is the last resort. The app decides for each remote when that remote's manifest loads:
+
+1. **Network.** The app loads what the remote's URL serves, as it does without the option.
+2. **Cached version.** When the manifest request fails, the app reuses the last manifest the network served, if `zephyr-native-cache` still has that version's container. It logs `[zephyr-embed] <remote>: network unavailable; using the cached version`.
+3. **Embedded copy.** Otherwise every bundle of that remote comes from the app. It logs `[zephyr-embed] <remote>: network unavailable; using the copy embedded in the app`, and [`useCacheStatus`](/features/react-native-ota-updates#runtime-behavior) reports the status `embedded`.
+
+A remote never mixes versions: after it falls back, all its bundles come from the same copy. An app that does not call `ZephyrNativeCache.register()` logs `[zephyr-embed] <remote>: zephyr-native-cache is not registered` and behaves as if the option were off.
+
+The embedded copy has these limits:
+
+- It is the version the build resolved. The app replaces it with newer versions through the network and the cache, never by changing the embedded files.
+- Remotes that other remotes load (nested remotes) are not embedded.
+- Split bundles that a remote's `mf-manifest.json` does not list, such as lazy imports inside a remote, are not embedded.
+- When a remote's manifest loads from the network but one of its bundles fails later, there is no embedded fallback.
+
 ## `withZephyr` Options
 
 | Option                | Type                     | Default                 | Description                                                                 |
