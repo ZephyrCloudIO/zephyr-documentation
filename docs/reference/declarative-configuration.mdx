@@ -1,17 +1,18 @@
 ---
 title: Declarative Configuration
-description: Configure Zephyr application identity, remote dependencies, dependency URL behavior, and React Native runtime manifests with zephyr.config files.
+description: Configure Zephyr application identity, remote dependencies, dependency URL behavior, the Build Env, and React Native runtime manifests with zephyr.config files.
 head:
   - - meta
     - property: og:description
-      content: Configure Zephyr application identity, remote dependencies, dependency URL behavior, and React Native runtime manifests with zephyr.config files.
+      content: Configure Zephyr application identity, remote dependencies, dependency URL behavior, the Build Env, and React Native runtime manifests with zephyr.config files.
 ---
 
 # Declarative Configuration
 
 Zephyr normally infers application identity from Git and `package.json`. Add an
 optional `zephyr.config` file when an application needs explicit identity, remote
-dependency declarations, immutable dependency URLs, or a React Native runtime manifest.
+dependency declarations, immutable dependency URLs, a Build Env, or a React Native
+runtime manifest.
 
 ## Create a Configuration File
 
@@ -85,6 +86,7 @@ after changing the file.
 | `remoteDependencies` | `Record<string, string>`  | `package.json` `zephyr:dependencies` | Adds entries and overrides matching aliases.                             |
 | `dependencyUrlMode`  | `'selector' \| 'version'` | `'selector'`                         | Chooses mutable selector URLs or immutable resolved-version URLs.        |
 | `runtimeManifest`    | `string`                  | None                                 | Tag or environment whose manifest a React Native app follows at runtime. |
+| `buildEnv`           | `string`                  | `ZE_ENV`                             | Build Env of the upload, matched by tag conditions; `ZE_ENV` wins.       |
 
 The configuration is strict. Unknown fields, empty strings, non-string dependency
 references, and unsupported `dependencyUrlMode` values cause the build to fail.
@@ -189,9 +191,9 @@ module.exports = {
 Every integration accepts the field, but only the Metro and Re.Pack plugins act on it.
 Their `withZephyr({ runtimeManifest })` option wins over the config file. The build
 resolves the label's alias URL, never a version URL. The label must exist. In plugin
-releases after 1.10.0 it needs no version yet: the build that publishes its first version
-for the platform can bind it. Release 1.10.0 and earlier need the label to point at a
-version for the platform first. The build reports an error when the label does not exist
+release 1.11.0 and newer it needs no version yet: the build that publishes its first
+version for the platform can bind it. Release 1.10.0 and earlier need the label to point
+at a version for the platform first. The build reports an error when the label does not exist
 or serves another platform's version. Labels belong to an application, so create a new
 application before its labels, either with the API
 (`POST /v2/organization/{organization}/project/{project}/application`) or with one build
@@ -201,6 +203,50 @@ At runtime, the app applies the label's `zephyr-manifest.json` stored by the pre
 launch, with its remote overrides and `ZE_PUBLIC_*` values, then refreshes the stored
 copy in the background. It needs `zephyr-native-cache` registered. See
 [React Native OTA Updates](/features/react-native-ota-updates#follow-an-environment-from-the-binary).
+
+### `buildEnv`
+
+`buildEnv` is the config-file form of `ZE_ENV`: the Build Env of the upload, which a
+tag's **Build Env** condition matches. It is not the name of an application
+environment. A tag whose condition is **Build Env** is `production-ios` picks up builds
+whose Build Env is `production-ios`. `${target}` is replaced with the build target, so
+one file gives iOS builds the Build Env `production-ios` and Android builds
+`production-android`:
+
+```js title="zephyr.config.cjs"
+module.exports = {
+  buildEnv: 'production-${target}',
+};
+```
+
+Use it when the bundle is built by a tool that does not pass your shell's variables on,
+such as Xcode, Gradle, or EAS Build for a React Native release. A non-empty `ZE_ENV`
+wins over the file and is used as set, so CI can still choose the Build Env for a single
+run. The build log names the source, for example
+`Using build env: production-ios (from zephyr.config)`. Without either, the build has no
+Build Env. Only the `${target}` placeholder is supported; any other `${...}` fails the
+build. See
+[Deploying to Specific Environments](/features/tags-environments#deploying-to-specific-environments).
+
+`buildEnv` needs a Zephyr plugin release after 1.10.0. Release 1.10.0 and earlier
+reject it as an unknown field and fail the build with `ZE40002`, even when its value is
+`undefined`.
+
+:::warning Every upload gets the Build Env
+
+A committed `buildEnv` applies to every upload, from any machine and branch. A local
+release build from a feature branch would then move a tag whose only condition is
+**Build Env** is `production-ios`. Either add an **isCI** or **branch** condition to
+that tag, or set it only for CI builds by computing the value in the file, where
+`undefined` means no Build Env:
+
+```js title="zephyr.config.cjs"
+module.exports = {
+  buildEnv: process.env.CI ? 'production-${target}' : undefined,
+};
+```
+
+:::
 
 ## Alternatives and Precedence
 
@@ -215,7 +261,9 @@ correct.
 | Remote dependencies | Declared in `package.json` under `zephyr:dependencies` | `remoteDependencies` adds entries and wins by alias.   |
 | Dependency URLs     | Mutable selector URLs                                  | `dependencyUrlMode: 'version'` enables immutable URLs. |
 | Runtime manifest    | Build-time remotes and values in the native binary     | `runtimeManifest` follows a tag or environment.        |
+| Build Env           | `ZE_ENV`, when set                                     | `buildEnv`; a non-empty `ZE_ENV` still wins.           |
 
-Environment variables are not an alternative configuration source for these fields.
-Zephyr does not read identity or remote dependency overrides from the environment, and
-loading the file does not copy values into `process.env`.
+Except for `ZE_ENV`, which overrides `buildEnv`, environment variables are not an
+alternative configuration source for these fields. Zephyr does not read identity or
+remote dependency overrides from the environment, and loading the file does not copy
+values into `process.env`.
