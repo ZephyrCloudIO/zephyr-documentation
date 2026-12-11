@@ -519,22 +519,12 @@ which file is outside the compilation boundary.
 | `TYPE-001` or no type archive                        | DTS generation          | run the printed `args.cmd`                                 | Concrete TypeScript diagnostic such as `TS6059`, plus the generated tsconfig path   |
 | Types do not update in development                   | DTS dev worker          | `FEDERATION_DEBUG=true pnpm --filter './apps/header' dev`  | `.mf/typesGenerate.log` shows worker and broker activity                            |
 | Web output does not update                           | web bundler watch       | `pnpm --filter './apps/header' exec rsbuild build --watch` | Changed output artifact and a successful rebuild                                    |
-| TAP watch rejects the publication                    | TAP output publishing   | `pnpm exec ze-cli --help`                                  | `tap-app` target, metadata sidecar, and watched output directory are all present    |
 
-## Use the correct watch workflow
+## Watch for changes
 
-Web and TAP watch modes solve different problems:
-
-- For a web production-output loop, run
-  `pnpm --filter './apps/header' exec rsbuild build --watch`. For local browser
-  HMR, use `pnpm --filter './apps/header' dev`.
-- For a TAP mini-app whose build already emits a publication sidecar, run
-  `pnpm exec ze-cli watch ./dist --target tap-app --metadata ./dist/zephyr-publication.json`
-  from that application's directory.
-
-`ze-cli watch` is reserved for `tap-app`; it does not replace Rsbuild's web
-watch mode. The example pins `zephyr-cli` 1.2.0 and CI checks that `watch`,
-`--target`, `tap-app`, and `--metadata` remain valid CLI names and flags.
+To rebuild production output on each change, run
+`pnpm --filter './apps/header' exec rsbuild build --watch`. For local browser
+HMR, use `pnpm --filter './apps/header' dev`.
 
 ## Verify in a browser
 
