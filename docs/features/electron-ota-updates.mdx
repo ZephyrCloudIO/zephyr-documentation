@@ -26,8 +26,8 @@ OTA updates replace JavaScript and CSS that the renderer loads through Module Fe
 ## How It Works
 
 1. The feature lives in its own Vite app that exposes a component through Module Federation.
-2. A release build sets `ZE_ENV=production`. Zephyr uploads it as a new immutable [version](/features/versions) labeled with that environment.
-3. A [tag](/features/tags-environments#understanding-tags) with an **Environment** condition matches the newest version labeled `production`. The `production` environment follows that tag, so every release build goes live automatically.
+2. A release build sets `ZE_ENV=production`, the build's Build Env. Zephyr uploads it as a new immutable [version](/features/versions) with that Build Env.
+3. A [tag](/features/tags-environments#understanding-tags) with a **Build Env** condition matches the newest version whose Build Env is `production`. The `production` environment follows that tag, so every release build goes live automatically.
 4. The Electron renderer loads `remoteEntry.js` from the `production` environment URL with the Module Federation runtime.
 5. While the app runs, it polls the environment's `remoteEntry.js`. When the file changes, a new release is live, and the app shows an update prompt.
 6. Applying the update loads the new release and swaps the component in place. No reload, no restart.
@@ -84,7 +84,7 @@ export default {
 };
 ```
 
-Add a release script. `ZE_ENV` labels the build with the environment it is meant for. On its own, it doesn't deploy anything; the tag in the next step turns that label into a release.
+Add a release script. `ZE_ENV` sets the build's Build Env, the label a tag condition matches. On its own, it doesn't deploy anything; the tag in the next step turns that label into a release.
 
 ```json title="apps/usage-remote/package.json"
 {
@@ -102,15 +102,15 @@ Run `release` once now. Zephyr needs one version of the app before you can creat
 
 In the Zephyr dashboard, open the remote's application and set up two things:
 
-1. **A tag** named, for example, `env-production`, with one condition: **Environment** is `production`. It resolves to the newest version built with `ZE_ENV=production`.
+1. **A tag** named, for example, `env-production`, with one condition: **Build Env** is `production`. It resolves to the newest version built with `ZE_ENV=production`.
 2. **An environment** named `production` that follows the `env-production` tag. See [Environment Configuration](/features/tags-environments#environment-configuration) for tag-based environments.
 
 Copy the environment URL from the environment's page. It has the form `https://production-{app-uid}-{hash}.{domain}`, and the remote entry is at `/remoteEntry.js` under it.
 
-From now on, `pnpm release` is the whole release process: the build uploads, the tag picks it up, and the environment serves it. Builds without `ZE_ENV=production`, such as local or preview builds, still upload as versions but never reach users.
+From now on, `pnpm release` is the whole release process: the build uploads, the tag picks it up, and the environment serves it. Builds whose Build Env is not `production` (neither run with `ZE_ENV=production` nor given `buildEnv: 'production'` in a [`zephyr.config` file](/reference/declarative-configuration#buildenv)), such as local or preview builds, still upload as versions but never reach users.
 
 :::tip Gate releases on CI
-To release only from CI, add a **CI** condition to the tag next to the **Environment** condition. Local builds labeled `production` then stay out of the environment. See [Tag Conditions](/features/tags-environments#tag-conditions).
+To release only from CI, add a **CI** condition to the tag next to the **Build Env** condition. Local builds with the Build Env `production` then stay out of the environment. See [Tag Conditions](/features/tags-environments#tag-conditions).
 :::
 
 ## Load The Remote In The App
