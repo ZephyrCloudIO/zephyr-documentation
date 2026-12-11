@@ -377,7 +377,7 @@ Each app's `buildEnv: 'production-${target}'` gives its builds the Build Env `pr
 
 The committed field applies to every upload, from any machine and branch, so a local release build would move these tags too. Add an **isCI** or **branch** condition to each tag, or set it only for CI builds with `buildEnv: process.env.CI ? 'production-${target}' : undefined`.
 
-A shell build with `runtimeManifest` fails while the shell has no version in that platform's environment, because the selector cannot resolve. For the first build on each platform, build without `runtimeManifest`, then add it back and rebuild.
+The shell's environment for each platform must exist before its release build. In plugin release 1.11.0 and newer it needs no version yet: the release build that publishes the shell's first version to it binds it with `runtimeManifest` in one pass. Release 1.10.0 and earlier need the environment to point at a version for the platform first. Environments belong to an application, so create a new shell application before its environments, either with the API (`POST /v2/organization/{organization}/project/{project}/application`) or with one build without `runtimeManifest`.
 
 The first launch after installing has no stored shell manifest, so it loads the build-time default Host. Overrides on the shell environment apply from the next launch. The stored manifest survives app updates, so an updated binary that follows the same shell environment starts with the Host that environment last selected.
 
