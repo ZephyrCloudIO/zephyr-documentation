@@ -363,7 +363,7 @@ A React Native app is not served from an environment URL. Its own bundle ships i
 
 ### Environment Variables On Device
 
-`withZephyr()` rewrites `process.env.ZE_PUBLIC_*` and `import.meta.env.ZE_PUBLIC_*` reads in each app's own sources, not `node_modules`, into lookups scoped by that app's application UID. Each lookup falls back to the value the variable had at build time.
+`withZephyr()` rewrites `process.env.ZE_PUBLIC_*` and `import.meta.env.ZE_PUBLIC_*` reads in each app's own sources, not `node_modules`, into lookups scoped by that app's application UID. Each lookup falls back to the value the variable had at build time. With Metro, outside a `bundle-mf-*` command (`start`, debug builds), reads compile to that build-time value directly.
 
 Before a remote's code runs, the runtime plugin fetches the `zephyr-manifest.json` next to the remote's entry and applies its values to that remote. When the remote is loaded from an environment URL, those are the environment's values. Values belong to one application: an override on a remote's environment changes only that remote.
 

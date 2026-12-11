@@ -48,7 +48,7 @@ Rollbacks use the same mechanism. If you roll back a Zephyr environment or move 
 
 ## Install Packages
 
-Install the Metro and Module Federation packages in every host and remote app. Environment values and `runtimeManifest` need version 1.8.0 or newer:
+Install the Metro and Module Federation packages in every host and remote app. Environment values and `runtimeManifest` need version 1.8.0 or newer. `withZephyr()` takes the platform from the `bundle-mf-*` command in `zephyr-metro-plugin` 1.11.0 and newer; 1.10.0 and older need `withZephyr({ target })` and start Zephyr on every Metro configuration load, including `start`.
 
 <PackageManagerTabs command="add --dev zephyr-metro-plugin@^1.8.0 @module-federation/metro@^2.9.0 @module-federation/runtime" />
 
@@ -117,7 +117,6 @@ async function getConfig() {
   const zephyrConfig = await withZephyr({
     name: mfConfig.name,
     remotes: mfConfig.remotes,
-    target: process.env.ZEPHYR_TARGET === 'android' ? 'android' : 'ios',
   })(baseConfig);
 
   return withModuleFederation(zephyrConfig, mfConfig, mfFlags);
@@ -216,7 +215,7 @@ rnef bundle-mf-remote --platform android --dev false
 
 Running `start` or a debug `run-ios` / `run-android` build is not publication. After the first `bundle-mf-remote` upload completes, verify in the Zephyr dashboard that the remote application exists and has a version before configuring an OTA environment or tag.
 
-The host must resolve the same platform that the remote was published for. The publication commands resolve remotes for their `--platform`, and `withZephyr({ target })` should match it.
+The host must resolve the same platform that the remote was published for. The publication commands resolve remotes for their `--platform`, and `withZephyr()` follows it.
 
 ## Build The Host Binary
 
@@ -228,7 +227,7 @@ The publication commands inject a Zephyr runtime plugin into apps that consume Z
 
 ### `ZE_PUBLIC_*` Values
 
-`withZephyr()` rewrites `process.env.ZE_PUBLIC_*` and `import.meta.env.ZE_PUBLIC_*` reads in each app's own sources into lookups scoped by that app's application UID, with the build-time value as the fallback. Read them as usual:
+`withZephyr()` rewrites `process.env.ZE_PUBLIC_*` and `import.meta.env.ZE_PUBLIC_*` reads in each app's own sources into lookups scoped by that app's application UID, with the build-time value as the fallback. Outside a `bundle-mf-*` command (`start`, debug builds), reads compile to the build-time value directly. Read them as usual:
 
 ```tsx title="apps/profile/src/ProfileCard.tsx"
 const apiUrl = process.env.ZE_PUBLIC_API_URL;
