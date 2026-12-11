@@ -161,7 +161,7 @@ export default {
 } satisfies ZephyrRepackConfig;
 ```
 
-`embedRemotes` is a `zephyr.config.*` field, not a `withZephyr()` option. `true` embeds every declared remote, and `{ exclude: ['analytics'] }` leaves the named remotes out. It needs `@callstack/repack` 5.1 or newer, and it does not need `zephyr-native-cache`.
+`embedRemotes` is a `zephyr.config.*` field, not a `withZephyr()` option. `true` embeds every declared remote, and `{ exclude: ['analytics'] }` leaves the named remotes out. It needs `zephyr-repack-plugin` 1.11.0 or newer, since 1.10.0 and earlier fail the build with `ZE40002`, and `@callstack/repack` 5.1 or newer. It does not need `zephyr-native-cache`.
 
 A production build downloads each remote as Zephyr resolved it for the platform: its `mf-manifest.json` and every JavaScript file the manifest lists. It writes them where Re.Pack copies local chunks, which is `--assets-dest` on iOS and the `--bundle-output` directory on Android, so the native build packages them. Other build modes skip embedding. The build fails with [`ZE10039`](/errors/ze10039) and names the cause when:
 

@@ -393,7 +393,7 @@ export default {
 
 `embedRemotes` is a `zephyr.config.*` field, not a `withZephyr()` option. `true` embeds every declared remote, and `{ exclude: ['analytics'] }` leaves the named remotes out.
 
-The host needs [`zephyr-native-cache`](/features/react-native-ota-updates#register-the-cache-at-startup) installed and registered, because its native module reads the embedded files. Keep `zephyr-metro-plugin` and `zephyr-native-cache` on the same version, and rebuild the native app after updating them.
+The host needs [`zephyr-native-cache`](/features/react-native-ota-updates#register-the-cache-at-startup) installed and registered, because its native module reads the embedded files. Both `zephyr-metro-plugin` and `zephyr-native-cache` need 1.11.0 or newer; `zephyr-metro-plugin` 1.10.0 and earlier fail the build with `ZE40002`. Keep the two packages on the same version, and rebuild the native app after updating them.
 
 ### At Build Time
 

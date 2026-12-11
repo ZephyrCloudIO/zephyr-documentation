@@ -259,6 +259,9 @@ export default {
 `true` embeds every declared remote, and `exclude` leaves the named remotes out. Only the
 Metro and Re.Pack plugins act on the field, and `withZephyr()` has no option for it.
 
+`embedRemotes` needs Zephyr plugin release 1.11.0 or newer. Release 1.10.0 and earlier
+reject it as an unknown field and fail the build with `ZE40002`.
+
 `defineConfig` from `zephyr-agent` types the fields every integration accepts, so
 TypeScript rejects `embedRemotes` inside it. Type the file with the plugin's own type
 instead: `ZephyrMetroConfig` from `zephyr-metro-plugin`, or `ZephyrRepackConfig` from
