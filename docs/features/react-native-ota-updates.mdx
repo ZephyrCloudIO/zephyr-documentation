@@ -246,6 +246,8 @@ Overrides repoint remotes the app already declares. They cannot add a remote tha
 
 The runtime plugin gives each manifest request three seconds. If the request fails or times out, it uses the copy stored by the last successful load. Without a stored copy, the app keeps the build-time values.
 
+Remote bundles load from the cache once a launch has downloaded them. A fresh install has no cache yet, so its first launch needs the network. To cover that launch, ship the remotes inside the app with [`embedRemotes`](/bundlers/metro#embedded-remotes).
+
 ### Follow An Environment From The Binary
 
 The app inside the binary is not loaded from an environment URL, so overrides set on its own environment do not reach it by default. Set `runtimeManifest` to make it follow a tag or environment:
@@ -346,6 +348,8 @@ When a remote bundle loads, the cache layer returns one of these statuses:
 The cache skips safely when a bundle has no manifest hash, a hash verification fails, a native file operation fails, or the native module is unavailable. Hash mismatches are not cached.
 
 The hash check decides what the cache stores and serves from disk. It is not a signature check: when the cache skips a bundle, the normal network loader evaluates it without comparing hashes.
+
+With [`embedRemotes`](/bundlers/metro#embedded-remotes), a bundle that loads from the copy inside the app reports the status `embedded` in `status.remotes` and in `bundle:load` events.
 
 `register()` accepts these options:
 

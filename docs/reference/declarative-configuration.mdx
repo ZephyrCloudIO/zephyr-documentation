@@ -1,18 +1,18 @@
 ---
 title: Declarative Configuration
-description: Configure Zephyr application identity, remote dependencies, dependency URL behavior, the Build Env, and React Native runtime manifests with zephyr.config files.
+description: Configure Zephyr application identity, remote dependencies, dependency URL behavior, the Build Env, and React Native runtime manifests and embedded remotes with zephyr.config files.
 head:
   - - meta
     - property: og:description
-      content: Configure Zephyr application identity, remote dependencies, dependency URL behavior, the Build Env, and React Native runtime manifests with zephyr.config files.
+      content: Configure Zephyr application identity, remote dependencies, dependency URL behavior, the Build Env, and React Native runtime manifests and embedded remotes with zephyr.config files.
 ---
 
 # Declarative Configuration
 
 Zephyr normally infers application identity from Git and `package.json`. Add an
 optional `zephyr.config` file when an application needs explicit identity, remote
-dependency declarations, immutable dependency URLs, a Build Env, or a React Native
-runtime manifest.
+dependency declarations, immutable dependency URLs, a Build Env, a React Native runtime
+manifest, or remotes embedded in a React Native app.
 
 ## Create a Configuration File
 
@@ -78,15 +78,16 @@ after changing the file.
 
 ## Configuration Reference
 
-| Field                | Type                      | Default source or value              | Purpose                                                                  |
-| -------------------- | ------------------------- | ------------------------------------ | ------------------------------------------------------------------------ |
-| `org`                | `string`                  | Inferred from the Git `origin`       | Overrides the organization portion of the application identity.          |
-| `project`            | `string`                  | Inferred from the Git `origin`       | Overrides the project portion of the application identity.               |
-| `appName`            | `string`                  | Nearest `package.json` `name`        | Overrides the application name.                                          |
-| `remoteDependencies` | `Record<string, string>`  | `package.json` `zephyr:dependencies` | Adds entries and overrides matching aliases.                             |
-| `dependencyUrlMode`  | `'selector' \| 'version'` | `'selector'`                         | Chooses mutable selector URLs or immutable resolved-version URLs.        |
-| `runtimeManifest`    | `string`                  | None                                 | Tag or environment whose manifest a React Native app follows at runtime. |
-| `buildEnv`           | `string`                  | `ZE_ENV`                             | Build Env of the upload, matched by tag conditions; `ZE_ENV` wins.       |
+| Field                | Type                                                | Default source or value              | Purpose                                                                            |
+| -------------------- | --------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
+| `org`                | `string`                                            | Inferred from the Git `origin`       | Overrides the organization portion of the application identity.                    |
+| `project`            | `string`                                            | Inferred from the Git `origin`       | Overrides the project portion of the application identity.                         |
+| `appName`            | `string`                                            | Nearest `package.json` `name`        | Overrides the application name.                                                    |
+| `remoteDependencies` | `Record<string, string>`                            | `package.json` `zephyr:dependencies` | Adds entries and overrides matching aliases.                                       |
+| `dependencyUrlMode`  | `'selector' \| 'version'`                           | `'selector'`                         | Chooses mutable selector URLs or immutable resolved-version URLs.                  |
+| `runtimeManifest`    | `string`                                            | None                                 | Tag or environment whose manifest a React Native app follows at runtime.           |
+| `buildEnv`           | `string`                                            | `ZE_ENV`                             | Build Env of the upload, matched by tag conditions; `ZE_ENV` wins.                 |
+| `embedRemotes`       | `boolean \| { exclude?: string[]; depth?: number }` | `false`                              | Ships the resolved remotes inside a React Native app for launches without network. |
 
 The configuration is strict. Unknown fields, empty strings, non-string dependency
 references, and unsupported `dependencyUrlMode` values cause the build to fail.
@@ -242,20 +243,58 @@ module.exports = {
 
 :::
 
+### `embedRemotes`
+
+`embedRemotes` ships a copy of the remotes a React Native host declares inside the iOS
+and Android app. A fresh install that opens without a connection loads them from the app:
+
+```ts title="zephyr.config.ts"
+import type { ZephyrMetroConfig } from 'zephyr-metro-plugin';
+
+export default {
+  embedRemotes: { exclude: ['analytics'] },
+} satisfies ZephyrMetroConfig;
+```
+
+`true` embeds every declared remote, and `exclude` leaves the named remotes out. `depth`
+(default `1`) also embeds the remotes those remotes declare, one level per step; see
+[Metro: Remotes Of Remotes](/bundlers/metro#remotes-of-remotes). Only the Metro and Re.Pack
+plugins act on the field, and `withZephyr()` has no option for it.
+
+`embedRemotes` needs Zephyr plugin release 1.11.0 or newer. Release 1.10.0 and earlier
+reject it as an unknown field and fail the build with `ZE40002`.
+
+`defineConfig` from `zephyr-agent` types the fields every integration accepts, so
+TypeScript rejects `embedRemotes` inside it. Type the file with the plugin's own type
+instead: `ZephyrMetroConfig` from `zephyr-metro-plugin`, or `ZephyrRepackConfig` from
+`zephyr-repack-plugin`. A JavaScript file can use a JSDoc annotation:
+
+```js title="zephyr.config.mjs"
+/** @type {import('zephyr-repack-plugin').ZephyrRepackConfig} */
+export default {
+  embedRemotes: true,
+};
+```
+
+See [Metro: Embedded Remotes](/bundlers/metro#embedded-remotes) and
+[Re.Pack: Embedded Remotes](/bundlers/repack#embedded-remotes) for the requirements and
+the runtime behavior of each bundler.
+
 ## Alternatives and Precedence
 
 You do not need a `zephyr.config` file when Zephyr's inferred values and defaults are
 correct.
 
-| Concern             | Without `zephyr.config`                                | With `zephyr.config`                                   |
-| ------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
-| Organization        | Inferred from Git `origin`                             | `org` overrides the inferred organization.             |
-| Project             | Inferred from Git `origin`                             | `project` overrides the inferred project.              |
-| Application name    | Read from the nearest `package.json`                   | `appName` overrides the package name.                  |
-| Remote dependencies | Declared in `package.json` under `zephyr:dependencies` | `remoteDependencies` adds entries and wins by alias.   |
-| Dependency URLs     | Mutable selector URLs                                  | `dependencyUrlMode: 'version'` enables immutable URLs. |
-| Runtime manifest    | Build-time remotes and values in the native binary     | `runtimeManifest` follows a tag or environment.        |
-| Build Env           | `ZE_ENV`, when set                                     | `buildEnv`; a non-empty `ZE_ENV` still wins.           |
+| Concern                | Without `zephyr.config`                                | With `zephyr.config`                                   |
+| ---------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| Organization           | Inferred from Git `origin`                             | `org` overrides the inferred organization.             |
+| Project                | Inferred from Git `origin`                             | `project` overrides the inferred project.              |
+| Application name       | Read from the nearest `package.json`                   | `appName` overrides the package name.                  |
+| Remote dependencies    | Declared in `package.json` under `zephyr:dependencies` | `remoteDependencies` adds entries and wins by alias.   |
+| Dependency URLs        | Mutable selector URLs                                  | `dependencyUrlMode: 'version'` enables immutable URLs. |
+| Runtime manifest       | Build-time remotes and values in the native binary     | `runtimeManifest` follows a tag or environment.        |
+| Build Env              | `ZE_ENV`, when set                                     | `buildEnv`; a non-empty `ZE_ENV` still wins.           |
+| Launch without network | A fresh install has no remotes                         | `embedRemotes` ships them inside a React Native app.   |
 
 Except for `ZE_ENV`, which overrides `buildEnv`, environment variables are not an
 alternative configuration source for these fields. Zephyr does not read identity or
