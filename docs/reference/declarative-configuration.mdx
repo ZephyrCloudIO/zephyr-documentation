@@ -78,16 +78,16 @@ after changing the file.
 
 ## Configuration Reference
 
-| Field                | Type                                | Default source or value              | Purpose                                                                            |
-| -------------------- | ----------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
-| `org`                | `string`                            | Inferred from the Git `origin`       | Overrides the organization portion of the application identity.                    |
-| `project`            | `string`                            | Inferred from the Git `origin`       | Overrides the project portion of the application identity.                         |
-| `appName`            | `string`                            | Nearest `package.json` `name`        | Overrides the application name.                                                    |
-| `remoteDependencies` | `Record<string, string>`            | `package.json` `zephyr:dependencies` | Adds entries and overrides matching aliases.                                       |
-| `dependencyUrlMode`  | `'selector' \| 'version'`           | `'selector'`                         | Chooses mutable selector URLs or immutable resolved-version URLs.                  |
-| `runtimeManifest`    | `string`                            | None                                 | Tag or environment whose manifest a React Native app follows at runtime.           |
-| `buildEnv`           | `string`                            | `ZE_ENV`                             | Build Env of the upload, matched by tag conditions; `ZE_ENV` wins.                 |
-| `embedRemotes`       | `boolean \| { exclude?: string[] }` | `false`                              | Ships the resolved remotes inside a React Native app for launches without network. |
+| Field                | Type                                                | Default source or value              | Purpose                                                                            |
+| -------------------- | --------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
+| `org`                | `string`                                            | Inferred from the Git `origin`       | Overrides the organization portion of the application identity.                    |
+| `project`            | `string`                                            | Inferred from the Git `origin`       | Overrides the project portion of the application identity.                         |
+| `appName`            | `string`                                            | Nearest `package.json` `name`        | Overrides the application name.                                                    |
+| `remoteDependencies` | `Record<string, string>`                            | `package.json` `zephyr:dependencies` | Adds entries and overrides matching aliases.                                       |
+| `dependencyUrlMode`  | `'selector' \| 'version'`                           | `'selector'`                         | Chooses mutable selector URLs or immutable resolved-version URLs.                  |
+| `runtimeManifest`    | `string`                                            | None                                 | Tag or environment whose manifest a React Native app follows at runtime.           |
+| `buildEnv`           | `string`                                            | `ZE_ENV`                             | Build Env of the upload, matched by tag conditions; `ZE_ENV` wins.                 |
+| `embedRemotes`       | `boolean \| { exclude?: string[]; depth?: number }` | `false`                              | Ships the resolved remotes inside a React Native app for launches without network. |
 
 The configuration is strict. Unknown fields, empty strings, non-string dependency
 references, and unsupported `dependencyUrlMode` values cause the build to fail.
@@ -256,8 +256,10 @@ export default {
 } satisfies ZephyrMetroConfig;
 ```
 
-`true` embeds every declared remote, and `exclude` leaves the named remotes out. Only the
-Metro and Re.Pack plugins act on the field, and `withZephyr()` has no option for it.
+`true` embeds every declared remote, and `exclude` leaves the named remotes out. `depth`
+(default `1`) also embeds the remotes those remotes declare, one level per step; see
+[Metro: Remotes Of Remotes](/bundlers/metro#remotes-of-remotes). Only the Metro and Re.Pack
+plugins act on the field, and `withZephyr()` has no option for it.
 
 `embedRemotes` needs Zephyr plugin release 1.11.0 or newer. Release 1.10.0 and earlier
 reject it as an unknown field and fail the build with `ZE40002`.
