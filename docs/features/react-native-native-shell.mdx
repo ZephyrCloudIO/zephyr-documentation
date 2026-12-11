@@ -373,7 +373,7 @@ Publish in dependency order, so each build resolves the environments it depends 
 2. The Host, for each platform.
 3. The shell's release build, for each platform.
 
-Each app's `buildEnv: 'production-${target}'` gives its builds the Build Env `production-ios` or `production-android`, so a tag with the condition **Build Env** is `production-ios` picks them up. `buildEnv` is the config-file form of `ZE_ENV`, not the name of an application environment. It applies inside Xcode and Gradle, which do not pass your shell's `ZE_ENV` on; a non-empty `ZE_ENV` still wins over the file. `buildEnv` needs a `zephyr-metro-plugin` release after 1.10.0; 1.10.0 and earlier fail the build with `ZE40002`. See [Declarative Configuration](/reference/declarative-configuration#buildenv).
+Each app's `buildEnv: 'production-${target}'` gives its builds the Build Env `production-ios` or `production-android`, so a tag with the condition **Build Env** is `production-ios` picks them up. `buildEnv` is the config-file form of `ZE_ENV`, not the name of an application environment. It applies inside Xcode and Gradle, which do not pass your shell's `ZE_ENV` on; a non-empty `ZE_ENV` still wins over the file. `buildEnv` needs `zephyr-metro-plugin` 1.11.0 or newer; 1.10.0 and earlier fail the build with `ZE40002`. See [Declarative Configuration](/reference/declarative-configuration#buildenv).
 
 The committed field applies to every upload, from any machine and branch, so a local release build would move these tags too. Add an **isCI** or **branch** condition to each tag, or set it only for CI builds with `buildEnv: process.env.CI ? 'production-${target}' : undefined`.
 

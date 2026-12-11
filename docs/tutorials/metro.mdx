@@ -261,7 +261,7 @@ npx react-native bundle-mf-remote --platform ios --dev false
 npx react-native bundle-mf-remote --platform android --dev false
 ```
 
-A non-empty `ZE_ENV` set for a command wins over the file. `buildEnv` needs a `zephyr-metro-plugin` release after 1.10.0; 1.10.0 and earlier fail the build with `ZE40002`. The committed field applies to every upload, from any machine and branch; once a tag matches the Build Env `yourEnvironment-ios`, give it an **isCI** or **branch** condition too, or set it only for CI builds with `buildEnv: process.env.CI ? 'yourEnvironment-${target}' : undefined`.
+A non-empty `ZE_ENV` set for a command wins over the file. `buildEnv` needs `zephyr-metro-plugin` 1.11.0 or newer; 1.10.0 and earlier fail the build with `ZE40002`. The committed field applies to every upload, from any machine and branch; once a tag matches the Build Env `yourEnvironment-ios`, give it an **isCI** or **branch** condition too, or set it only for CI builds with `buildEnv: process.env.CI ? 'yourEnvironment-${target}' : undefined`.
 
 :::tip
 
