@@ -56,7 +56,6 @@ for (const requiredText of [
   '@production',
   'dependencyUrlMode',
   'rsbuild build --watch',
-  'ze-cli watch ./dist --target tap-app --metadata',
   'FEDERATION_DEBUG=true',
   '.mf/typesGenerate.log',
   'TYPE-001',

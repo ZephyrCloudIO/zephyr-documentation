@@ -72,7 +72,7 @@ The resulting application UID is `mini-app.mobile.acme`. See [Declarative Config
 
 ### Platform Targets
 
-Metro builds only `ios` and `android` artifacts. `withZephyr()` takes the platform from the `bundle-mf-*` command that loads the Metro configuration, so one `metro.config.js` publishes both platforms: `--platform ios` resolves iOS remotes and `--platform android` Android remotes. `target: 'tap-app'` and any other value are rejected before Metro resolves remotes or uploads assets.
+Metro builds only `ios` and `android` artifacts. `withZephyr()` takes the platform from the `bundle-mf-*` command that loads the Metro configuration, so one `metro.config.js` publishes both platforms: `--platform ios` resolves iOS remotes and `--platform android` Android remotes. Metro rejects unsupported targets before resolving remotes or uploading assets.
 
 `withZephyr({ target })` is optional. Inside a publication command, `--platform` wins: a `target` that differs is ignored, and the command prints a warning naming both values; remove `target` to silence it. Outside a publication command, `target` makes `withZephyr()` configure Metro for that platform: it signs in, resolves the remotes, writes `assets/zephyr-manifest.json`, and serves it from the dev server. Let only the publication command load an object or promise `metro.config.js` (Node evaluates it once per process), and run one publication command per process; the command fails if it finds a configuration `withZephyr()` evaluated before it started or for another platform.
 
