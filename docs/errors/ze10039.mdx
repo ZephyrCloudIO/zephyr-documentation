@@ -19,7 +19,7 @@ The fastest way to resolve this error is to [join our Discord](https://discord.g
 
 <ErrorInfo code="ZE10039" terminal />
 
-This error occurs in a production React Native build whose `zephyr.config.*` sets [`embedRemotes`](/reference/declarative-configuration#embedremotes). The build ships a copy of each remote inside the app, and it stops when it cannot get a complete copy. The message names the remote and the cause.
+This error occurs in a production React Native build whose `zephyr.config.*` sets [`embedRemotes`](/reference/declarative-configuration#embedremotes). The build ships a copy of each remote inside the app, and it stops when it cannot get a complete copy of a remote the host declares. The message names the remote and the cause. With [`depth`](/bundlers/metro#remotes-of-remotes) above 1, a remote of a remote that cannot be embedded is skipped with a warning instead.
 
 ## Debugging the error
 

@@ -437,6 +437,7 @@ The embedded copy has these limits:
 - Remotes below `depth` are not embedded. With the default `depth: 1`, that is every remote that another remote loads.
 - Split bundles that a remote's `mf-manifest.json` does not list, such as lazy imports inside a remote, are not embedded.
 - When a remote's manifest loads from the network but one of its bundles fails later, there is no embedded fallback.
+- The app finds an embedded remote by the manifest URL it requests. When a remote override changes that URL, the embedded copy is still used if exactly one embedded remote has that name.
 
 ## `withZephyr` Options
 

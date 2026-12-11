@@ -165,7 +165,7 @@ export default {
 
 A production build downloads each remote as Zephyr resolved it for the platform: its `mf-manifest.json` and every JavaScript file the manifest lists. It writes them where Re.Pack copies local chunks, which is `--assets-dest` on iOS and the `--bundle-output` directory on Android, so the native build packages them. Other build modes skip embedding. The build fails with [`ZE10039`](/errors/ze10039) and names the cause when:
 
-- a remote did not resolve, or one of its files cannot be downloaded;
+- a remote the host declares did not resolve, or one of its files cannot be downloaded;
 - two files of a remote share a file name, because Re.Pack loads local files by name;
 - `@callstack/repack` is older than 5.1.
 
