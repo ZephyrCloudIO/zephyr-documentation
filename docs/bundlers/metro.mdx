@@ -419,6 +419,7 @@ export default {
 - `exclude` names remotes at any level.
 - A remote below the first level that cannot be embedded is skipped with a build warning that names the remote declaring it, so a broken remote of a remote does not fail the host's build.
 - Each level adds its remotes' files to the app. The build log lists every embedded remote, its size, and the remote that declares it.
+- With `depth` above 1 the fallback also runs in the Module Federation runtimes of the remotes. On `@module-federation/runtime` older than 2.5, a remote that sets its own `errorLoadRemote` fallback loses it there, so use runtime 2.5 or newer.
 
 ### At Runtime
 
