@@ -35,7 +35,7 @@ Install the Metro plugin and required Module Federation dependencies in your pro
 
 The `bundle-mf-host` and `bundle-mf-remote` publication commands require React 19, React Native 0.79 or newer, `@module-federation/metro@^2.9.0`, `@babel/types` `>=7.25.0 <8.0.0`, and `metro`, `metro-config`, `metro-file-map`, `metro-resolver`, and `metro-source-map` at `>=0.82.1 <0.83.0`. The configuration-only `withZephyr()` wrapper does not need these minimums.
 
-`withZephyr()` takes the platform from the `bundle-mf-*` command, as described below, in `zephyr-metro-plugin` releases after 1.10.0. Version 1.10.0 and older need `withZephyr({ target })`: without it they resolve remotes for `web`, and they start Zephyr (login, requests, manifest file) on every Metro configuration load, including `start`.
+`withZephyr()` takes the platform from the `bundle-mf-*` command, as described below, in `zephyr-metro-plugin` 1.11.0 and newer. Version 1.10.0 and older need `withZephyr({ target })`: without it they resolve remotes for `web`, and they start Zephyr (login, requests, manifest file) on every Metro configuration load, including `start`.
 
 To enable React Native OTA updates in a host app, also install the native cache runtime:
 
@@ -199,7 +199,7 @@ rnef bundle-mf-remote --platform ios --dev false
 
 After the first command completes, open the Zephyr dashboard and verify that the inferred or configured application appears with a new version. If no version appears, publication did not complete; Metro configuration logs alone are not deployment confirmation.
 
-To label a build for an environment, set `ZE_ENV` when you publish, for example `ZE_ENV=production-ios npx react-native bundle-mf-remote --platform ios --dev false`. See [Deploying to Specific Environments](/features/tags-environments#deploying-to-specific-environments).
+To give builds a Build Env, the label a tag's **Build Env** condition matches, set `buildEnv` in the app's [`zephyr.config.*`](/reference/declarative-configuration#buildenv), the config-file form of `ZE_ENV`. For example, `buildEnv: 'production-${target}'` gives iOS builds the Build Env `production-ios` and Android builds `production-android`. It also applies in release builds that Xcode, Gradle, or EAS Build run, which do not pass your shell's variables on. A non-empty `ZE_ENV` set for a command wins over the file. `buildEnv` needs a `zephyr-metro-plugin` release after 1.10.0; 1.10.0 and earlier fail the build with `ZE40002`. The committed field applies to every upload, from any machine and branch, so give the tags that match it an **isCI** or **branch** condition too, or set it only for CI builds with `buildEnv: process.env.CI ? 'production-${target}' : undefined`. See [Deploying to Specific Environments](/features/tags-environments#deploying-to-specific-environments).
 
 ### Host Application (Consumer)
 
