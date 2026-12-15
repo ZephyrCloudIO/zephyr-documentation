@@ -6,7 +6,7 @@ description: Validate an Expo shell and a Metro remote together, then approve an
 # Native runtime selection for Metro
 
 :::warning Pilot
-Enable this only when your SDK, API and hosted Cloudflare worker support native runtime selection. The ordinary [Metro OTA flow](/features/react-native-ota-updates) remains the default. A binary already in the store must be upgraded before it can use this feature.
+Deploy the API and hosted Cloudflare worker with native runtime support before enabling the SDK option. An older backend can treat the upload as an ordinary deployment and move existing aliases. The ordinary [Metro OTA flow](/features/react-native-ota-updates) remains the default. A binary already in the store must be upgraded before it can use this feature.
 :::
 
 Suppose a scanner needs a camera module available only in the latest iPhone build. The new build can receive the scanner while the old build gets a compatible login fix. Both follow the same iOS environment. Each approval moves one runtime. Neither update changes the ordinary environment URL that older clients use.
@@ -58,6 +58,9 @@ Merge this example into the remote's configuration. Keep the literal `${target}`
 
 ```js title="apps/remote/zephyr.config.cjs"
 module.exports = {
+  org: 'example',
+  project: 'shop',
+  appName: 'app',
   nativeRuntime: {
     role: 'remote',
     shellRecord: '../shell/native-${target}.json',
@@ -68,9 +71,9 @@ module.exports = {
 
 Run the [release remote command](/features/react-native-ota-updates#configure-remote-builds) in CI using a [CI token](/features/ci-tokens). The build checks the remote's requirements against the selected shell. A missing module, incompatible share or missing capability must stop the upload. Resolve the mismatch or target a compatible record. Do not compare the two projects' Expo hashes.
 
-The upload stages an immutable version. Save its version UUID, snapshot ID, immutable manifest URL, SHA-256 digest of the final uncompressed manifest and the runtime ID from the shell record. This upload does not promote the remote to ordinary tags or environments.
+The upload stages an immutable version and leaves existing tags and environments in place. Save the JSON printed after `Zephyr native release`. It includes `runtimeId`, `snapshotId`, the SHA-256 digest of the final uncompressed manifest (`manifestDigest`) and, when available, `versionOrigin`. Set `STAGED_MANIFEST_SHA256` to that digest. Save the version UUID separately. If you capture the builder API response and publication is configured, the UUID is in `value.publication.versionId`.
 
-For the example below, look up the staged version using an authenticated `GET /v2/application/example/shop/app/versions/{snapshot_id}`. URL-encode the snapshot ID. Use the returned `id` as the version UUID. Check the snapshot ID and platform before using the returned `remote_host`. Verify the immutable manifest against the digest produced by the remote build. For example, in Bash with the staged version's HTTPS origin in `REMOTE_HOST`:
+For the example below, look up the staged version using an authenticated `GET /v2/application/example/shop/app/versions/{snapshot_id}`. URL-encode the snapshot ID. Use the returned `id` as the version UUID. Check the snapshot ID and platform before using the returned `remote_host`. Verify the immutable manifest against the digest produced by the remote build. Run this in Bash with the staged version's HTTPS origin in `REMOTE_HOST`.
 
 ```sh
 set -euo pipefail
