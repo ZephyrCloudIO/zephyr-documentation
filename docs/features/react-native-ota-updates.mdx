@@ -65,7 +65,7 @@ pod install
 
 ## Use One Environment Per Platform
 
-For an Expo shell with one remote, the [native runtime selection pilot](/features/native-runtime-selection) supports separate approvals for multiple native builds within the same platform environment. The remainder of this guide describes standard OTA delivery.
+The [native runtime selection pilot](/features/native-runtime-selection) lets an Expo shell select each Metro remote independently. Multiple shells can reuse one compatible version.
 
 By default a Zephyr environment serves a single version, and each Metro version is built for one platform. If iOS and Android builds share one `production` environment, the platform published last replaces the other, and installed apps on the other platform load a bundle built for the wrong platform.
 
