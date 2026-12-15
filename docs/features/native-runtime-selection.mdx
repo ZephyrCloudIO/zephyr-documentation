@@ -70,6 +70,15 @@ Run the [release remote command](/features/react-native-ota-updates#configure-re
 
 The upload stages an immutable version. Save its version UUID, snapshot ID, immutable manifest URL, SHA-256 digest of the final uncompressed manifest and the runtime ID from the shell record. This upload does not promote the remote to ordinary tags or environments.
 
+For the example below, look up the staged version using an authenticated `GET /v2/application/example/shop/app/versions/{snapshot_id}`. URL-encode the snapshot ID. Use the returned `id` as the version UUID. Check the snapshot ID and platform before using the returned `remote_host`. Verify the immutable manifest against the digest produced by the remote build. For example, in Bash with the staged version's HTTPS origin in `REMOTE_HOST`:
+
+```sh
+set -euo pipefail
+export STAGED_MANIFEST_URL="${REMOTE_HOST%/}/mf-manifest.json"
+actual=$(curl --fail --silent --show-error --compressed "$STAGED_MANIFEST_URL" | shasum -a 256 | awk '{print $1}')
+test "$actual" = "$STAGED_MANIFEST_SHA256"
+```
+
 ## Build and test the store shell
 
 Configure the shell to embed the staged remote. Use an immutable dependency URL and verify the resolved version against the one that passed validation. Set the origin and environment UUID for the OS being built. Use the canonical HTTPS origin without a trailing slash. The example reads them from your build environment.
@@ -96,7 +105,7 @@ module.exports = {
 };
 ```
 
-Pass the exact manifest URL and digest saved in CI. Never hash a parsed and reserialized copy. Use a single named remote in the federation configuration. Do not configure `runtimeManifest`. Use the Zephyr Metro host command for the release build. A custom bundler that bypasses the plugin will not embed the selector.
+Pass the exact manifest URL and digest saved in CI. Never hash a parsed and reserialized copy. Use a single named remote in the federation configuration. Do not configure `runtimeManifest`. Use the Zephyr Metro host command for the release build. The selected shell downloads the verified files for embedding and skips the standard host upload. A custom bundler that bypasses the plugin will not embed the selector.
 
 Call `ZephyrNativeCache.register()` before requesting the remote. After the remote has rendered a usable screen, call `await ZephyrNativeCache.confirmNativeRelease()` from the shell. Never confirm from the download callback. The first offline launch uses the embedded copy. The shell checks the environment for a compatible release and verifies the complete download before trying it on a later launch. An unconfirmed launch falls back to a previously confirmed release or the embedded copy on restart.
 
