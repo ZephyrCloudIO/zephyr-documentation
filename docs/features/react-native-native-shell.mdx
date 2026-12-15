@@ -114,7 +114,7 @@ Follow these rules:
 
 Deriving `shared` from the apps' `package.json` files keeps these rules in one place: read the shell's `dependencies`, keep `react` and the packages that ship native code, and throw from a consumer's Metro config when a native dependency is missing or mismatched.
 
-This check runs at build time only. A Host published against a newer shell can still reach an older installed binary. Publish to environments that only shells with the same native dependencies follow, for example by giving each native release its own environment names.
+For a single Metro remote, see the [native runtime selection pilot](/features/native-runtime-selection). The multi-remote setup on this page checks dependencies at build time only. A Host published against a newer shell can still reach an older installed binary. Publish to environments that only shells with the same native dependencies follow, for example by giving each native release its own environment names.
 
 Module Federation shares by exact specifier. If a dependency imports a package's internals by deep path, such as `react-native/Libraries/...`, share that path too, or the remote bundles a second copy.
 

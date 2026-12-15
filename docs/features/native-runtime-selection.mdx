@@ -1,0 +1,133 @@
+---
+title: Native runtime selection for Metro
+description: Validate an Expo shell and a Metro remote together, then approve and roll back JavaScript independently for each installed runtime.
+---
+
+# Native runtime selection for Metro
+
+:::warning Pilot
+Enable this only when your SDK, API and hosted Cloudflare worker support native runtime selection. The ordinary [Metro OTA flow](/features/react-native-ota-updates) remains the default. A binary already in the store must be upgraded before it can use this feature.
+:::
+
+Suppose a scanner needs a camera module available only in the latest iPhone build. The new build can receive the scanner while the old build gets a compatible login fix. Both follow the same iOS environment. Each approval moves one runtime. Neither update changes the ordinary environment URL that older clients use.
+
+## Check the scope
+
+- Use two existing public applications in the same Zephyr project, an Expo shell and one Metro remote. Use the standard Zephyr environment hostname. Keep an environment per OS, for example `production-ios` and `production-android`.
+- Start with internal distribution and a dedicated test environment. Use attributed CI uploads. The pilot excludes private apps, custom domains, nested remotes, runtime overrides, environment values and environments with locks, protection or approval requirements. Keep existing protections in place.
+- Use a matching set of `zephyr-metro-plugin` and `zephyr-native-cache` packages that support `nativeRuntime`. Register the Zephyr [Metro release commands](/bundlers/metro) in both projects. In the remote, apply `withZephyr()` before `withModuleFederation` so Zephyr observes the dependency graph. In the shell, use `withModuleFederation` with one remote. Use exact singleton versions. Provide shared packages eagerly from the shell. Consume them with `import: false` from the remote.
+
+## Prepare the shell record
+
+A fingerprint identifies the build inputs shared by every installation of that shell. The SDK asks [Expo Fingerprint](https://docs.expo.dev/versions/latest/sdk/fingerprint/) for a SHA-256 digest per OS. It combines the digest with the shell application UID, platform, linked modules, shared bindings and declared capabilities. It hashes that data again to form `v1-` plus 64 lowercase hexadecimal digits. It does not identify a device or user.
+
+Use the same checkout, Expo version, dependency lock and native build inputs when preparing the record and bundling the shell. Run the following script from the shell project for each platform. Adapt the import to the module that defines your actual federation configuration.
+
+```js title="prepare-runtime.cjs"
+const { writeFileSync } = require('node:fs');
+const { createNativeShellRecord } = require('zephyr-metro-plugin');
+const { shared } = require('./federation.cjs');
+
+async function prepare(platform) {
+  const record = await createNativeShellRecord({
+    projectRoot: __dirname,
+    shellApplicationUid: 'shell.shop.example',
+    platform,
+    shared,
+    capabilities: ['scanner'],
+  });
+  writeFileSync(`native-${platform}.json`, JSON.stringify(record));
+}
+
+prepare(process.argv[2]).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
+```
+
+```sh
+node prepare-runtime.cjs ios
+node prepare-runtime.cjs android
+```
+
+Declare a capability only after implementing and testing it in the native app, including required permissions. The scanner example assumes the module is already linked. A string cannot install a module or prove a permission works. Archive each record privately with its corresponding store build. Pass it to the remote build and include it in the shell builder's inputs. Keep records outside public assets.
+
+## Stage one remote
+
+Merge this example into the remote's configuration. Keep the literal `${target}` in the path. Zephyr substitutes the platform from the bundling command.
+
+```js title="apps/remote/zephyr.config.cjs"
+module.exports = {
+  nativeRuntime: {
+    role: 'remote',
+    shellRecord: '../shell/native-${target}.json',
+    capabilities: ['scanner'],
+  },
+};
+```
+
+Run the [release remote command](/features/react-native-ota-updates#configure-remote-builds) in CI using a [CI token](/features/ci-tokens). The build checks the remote's requirements against the selected shell. A missing module, incompatible share or missing capability must stop the upload. Resolve the mismatch or target a compatible record. Do not compare the two projects' Expo hashes.
+
+The upload stages an immutable version. Save its version UUID, snapshot ID, immutable manifest URL, SHA-256 digest of the final uncompressed manifest and the runtime ID from the shell record. This upload does not promote the remote to ordinary tags or environments.
+
+## Build and test the store shell
+
+Configure the shell to embed the staged remote. Use an immutable dependency URL and verify the resolved version against the one that passed validation. Set the origin and environment UUID for the OS being built. Use the canonical HTTPS origin without a trailing slash. The example reads them from your build environment.
+
+```js title="apps/shell/zephyr.config.cjs"
+module.exports = {
+  dependencyUrlMode: 'version',
+  embedRemotes: true,
+  org: 'example',
+  project: 'shop',
+  appName: 'shell',
+  nativeRuntime: {
+    role: 'shell',
+    shellRecord: './native-${target}.json',
+    capabilities: ['scanner'],
+    selection: {
+      applicationUid: 'app.shop.example',
+      manifestUrl: process.env.STAGED_MANIFEST_URL,
+      manifestDigest: process.env.STAGED_MANIFEST_SHA256,
+      origin: process.env.NATIVE_ENV_ORIGIN,
+      environmentId: process.env.NATIVE_ENV_ID,
+    },
+  },
+};
+```
+
+Pass the exact manifest URL and digest saved in CI. Never hash a parsed and reserialized copy. Use a single named remote in the federation configuration. Do not configure `runtimeManifest`. Use the Zephyr Metro host command for the release build. A custom bundler that bypasses the plugin will not embed the selector.
+
+Call `ZephyrNativeCache.register()` before requesting the remote. After the remote has rendered a usable screen, call `await ZephyrNativeCache.confirmNativeRelease()` from the shell. Never confirm from the download callback. The first offline launch uses the embedded copy. The shell checks the environment for a compatible release and verifies the complete download before trying it on a later launch. An unconfirmed launch falls back to a previously confirmed release or the embedded copy on restart.
+
+Test the actual store candidate offline, then online, then on a second cold start. Keep an older shell installed to verify isolation.
+
+## Promote and roll back
+
+Use the authenticated application API on the **remote**. Supply the IDs returned by CI and the store build you actually tested. Promotion is an operator attestation. Zephyr does not query the stores to verify the build ID.
+
+```http
+POST /v2/application/example/shop/app/native-releases
+Authorization: Bearer <access token>
+Content-Type: application/json
+
+{
+  "id": "<version UUID>",
+  "snapshot_id": "<snapshot ID>",
+  "deployTarget": "environment",
+  "deployTargetId": "<environment UUID>",
+  "platform": "ios",
+  "runtimeId": "<full runtime ID>",
+  "shellApplicationUid": "shell.shop.example",
+  "expectedRevision": 0,
+  "operationId": "<new UUID>",
+  "storeBuildId": "<tested build ID>",
+  "tested": true
+}
+```
+
+1. Read history with `GET` on the same path and query parameters `deployTargetId`, `platform` and `runtimeId`. Use zero for the first revision and the current revision thereafter. Reuse the operation ID only for an identical retry. On conflict, inspect history again.
+2. Verify the environment's `/.well-known/zephyr/native/v1/{platform}/{runtimeId}.json` response against the approved snapshot, full runtime, revision and immutable manifest. An unknown selection returns 404. A failed lookup leaves the device on a working copy.
+3. To roll back, submit a new operation to the same endpoint with `?is-rollback=true`, the current revision and a previously approved version and snapshot for that runtime. Check local data compatibility first. A rollback creates a higher revision. It cannot replace installed native code.
+
+Repeat per OS. To deliver a hotfix to an older runtime, build it against that shell's archived record and obtain a separate approval. Keep serving any pre-pilot aliases until those installations are retired.
