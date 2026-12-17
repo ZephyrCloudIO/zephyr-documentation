@@ -31,6 +31,7 @@ import { withZephyr } from 'zephyr-rspress-plugin';
 
 import { Categories, Errors } from './lib/error-codes-messages';
 import { capitalizeFirstLetter } from './lib/utils/casing';
+import { isUnlistedRoute, withoutUnlistedPages } from './lib/unlisted-pages';
 
 const socialLinks: SocialLink[] = [
   {
@@ -400,8 +401,10 @@ export default defineConfig({
     },
   },
   plugins: [
-    pluginSitemap({ siteUrl: 'https://docs.zephyr-cloud.io' }),
-    pluginLlms(),
+    withoutUnlistedPages(
+      pluginSitemap({ siteUrl: 'https://docs.zephyr-cloud.io' }),
+    ),
+    pluginLlms({ exclude: ({ page }) => isUnlistedRoute(page.routePath) }),
     pluginAlgolia(),
     pluginMermaid({
       mermaidConfig: {
