@@ -352,13 +352,12 @@ The resolution engine implements platform-aware dependency selection, allowing a
 }
 ```
 
-Every build has a target: `web`, `ios`, `android`, or `tap-app`. The resolver looks for a version built for the requesting build's target:
+The resolver looks for a version built for the requesting bundler's target:
 
 - **Web**: The default target, for browser builds
 - **iOS and Android**: React Native builds from the Metro and Re.Pack plugins, one artifact per platform
-- **TAP apps**: Generic ESM artifacts for `tap-app` builds
 
-The resolution engine implements automatic fallback to the 'web' platform when platform-specific versions are unavailable, ensuring build reliability while maintaining platform optimization when available.
+If no matching iOS or Android version is available, the resolver can fall back to a `web` version.
 
 ### Per-Platform Selectors with `${target}`
 
