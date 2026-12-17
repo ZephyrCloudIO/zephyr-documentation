@@ -1,0 +1,131 @@
+---
+title: Permission Profiles
+description: Control who can deploy to each environment, including production, with permission profiles in Zephyr Cloud
+head:
+  - - meta
+    - property: og:description
+      content: Control who can deploy to each environment, including production, with permission profiles in Zephyr Cloud
+---
+
+# Permission Profiles
+
+A permission profile is a named list of people and teams, each with a role, that you attach to environments. Deploying to an environment that has a profile needs a grant on that profile. One profile can guard environments from any application in your organization, so you manage access to them in one place.
+
+If you are used to the term "environment group", a permission profile is the same idea: a set of environments that share one list of who can deploy.
+
+:::info Availability
+Permission profiles are being turned on per organization. If **Permission Profiles** is not in your organization settings, your organization does not use them yet.
+:::
+
+## How Profiles Work
+
+- **An environment has at most one profile.** Attaching an environment to another profile moves it there.
+- **An environment without a profile** follows application roles: anyone who can edit the application can deploy to it.
+- **A production environment always has a profile.** You can replace its profile with another one, but you cannot remove it. See [Replace the Profile of a Production Environment](#replace-the-profile-of-a-production-environment).
+- **A profile has no type of its own.** Production is set on each environment by its [type](/features/tags-environments#environment-types), never by its name. A profile that has at least one production environment attached shows a **Guards production** badge.
+
+## Roles
+
+Each person or team on a profile has one of two roles:
+
+| Role           | What it allows on the profile's environments                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------- |
+| **Member**     | Deploy (including promoting a version), roll back, and [mark versions](/features/version-statuses)      |
+| **Maintainer** | Everything a Member can do, plus change the environment's settings and type, and delete the environment |
+
+A Maintainer of the profile on one of an application's production environments can also create production environments in that application, or change an environment's type to or from `production`. See [Who Can Create or Retype a Production Environment](/features/tags-environments#who-can-create-or-retype-a-production-environment).
+
+**Org owners and org admins** manage profiles: they create, edit and delete profiles, grant people and teams, and attach environments. Managing a profile does not let them deploy. To deploy to a profile's environments, they need a grant on that profile like anyone else. Profiles created for new production environments grant org owners and admins as Maintainers (see [The Profile of a New Production Environment](#the-profile-of-a-new-production-environment)).
+
+## Seats
+
+Only people with a seat can deploy. Org owners, admins and editors have a seat; org viewers do not.
+
+- **People:** you cannot grant a person without a seat. The **Add people** list shows them, but they cannot be picked.
+- **Teams:** you can grant a team even when some of its members have no seat. Those members get nothing from the grant. On the profile, a team row says how many members are without a seat, and on an environment's [Access card](#check-who-can-deploy-to-an-environment) they show as **No seat: can't deploy**.
+
+To let such a person deploy, an org admin gives them a seat by changing their organization role.
+
+## Create a Profile
+
+Only org owners and admins can create profiles.
+
+1. Open **Organization settings → Permission Profiles**.
+2. Select **Create profile**.
+3. Enter a **Name** (1 to 100 characters, unique in the organization) and an optional description (up to 500 characters).
+4. Select **Create profile**.
+
+The list shows each profile with its environments and people. Use the search box to find a profile by name, and the **Unattached** filter to find profiles with no environments.
+
+## Grant People and Teams
+
+Open the profile. The **People** card lists the people granted on it, and the **Teams** card lists the teams.
+
+1. Select **Add people** or **Add teams**.
+2. Pick a role in **Add as**, then tick the people or teams to add with that role. To add others with another role, change **Add as** and keep ticking. Click a picked row's role to switch it.
+3. Select **Save**.
+
+Every member of a granted team gets the team's role on the profile, and loses it when they leave the team. Expand a team row to see its members.
+
+To change a role, pick another one in the row's role menu. To remove a grant, select the remove button at the end of the row.
+
+## Attach Environments
+
+Open the profile and go to the **Environments** card.
+
+1. Select **Attach environments**.
+2. Find environments by name, or filter by project or type. You can pick environments from any application in the organization.
+3. Tick the environments and select **Attach**. The button shows how many you picked.
+
+An environment that is already on another profile is marked in the list. Attaching it moves it to this profile; for a production environment, this profile replaces its current one.
+
+To detach a non-production environment, select the detach button on its row (**Detach from this profile**). It then follows application roles again. Production environments cannot be detached; replace their profile instead.
+
+## Replace the Profile of a Production Environment
+
+A production environment always keeps a profile, so its row on the **Environments** card has a replace button (**Replace its profile**) instead of a detach button.
+
+1. Select the replace button on the production environment's row.
+2. Pick the profile to move it to.
+3. Select **Replace profile**.
+
+Org owners and admins can also do this from the environment itself: open the environment's **Access** tab and select **Change profile**.
+
+## Delete a Profile
+
+Select **Delete profile** on the profile page or in the row's menu on the list, then confirm. The profile's non-production environments go back to application roles. This cannot be undone.
+
+You cannot delete a profile that guards production: the page says **Replace its production environments' profile first**. Replace their profile, then delete.
+
+## The Profile of a New Production Environment
+
+When an environment becomes production, by creating it as `production` or by changing its type to `production`, and it has no profile yet, Zephyr creates one and attaches it:
+
+- **Name:** `{project} / {application} / production`, for example `storefront / checkout / production`. If a profile with that name already exists, the environment's name is used instead of `production`, and then ` (2)`, ` (3)` and so on.
+- **Maintainers:** the org owners and org admins at that moment, plus the person who made the change when they are not an org owner or admin.
+
+An environment that already has a profile keeps it when it becomes production. Org owners and admins who join later are not added automatically.
+
+The new profile is an ordinary profile: rename it, grant people and teams, attach more environments, or replace it with another profile. For who can make an environment production, see [Who Can Create or Retype a Production Environment](/features/tags-environments#who-can-create-or-retype-a-production-environment).
+
+## Check Who Can Deploy to an Environment
+
+Open the application, go to **DevOps → Environments**, open the environment, and select the **Access** tab.
+
+- **Protected by** names the environment's profile. Without a profile, the card says **Anyone who can edit this app can deploy here.**
+- **You can:** lists what you can do on this environment.
+- **Members** lists everyone granted on the profile, with their role. Only org owners and admins see this list.
+
+Org owners and admins also see **Open profile** and **Change profile**.
+
+## Step by Step: Production Access for a Team
+
+This example gives the Checkout team deploy access to the production environments of two applications, and makes one person a Maintainer.
+
+1. **Create the profile.** In **Organization settings → Permission Profiles**, select **Create profile** and name it `Checkout production`.
+2. **Attach the production environments.** On the profile, select **Attach environments**, filter **Type** by production, and tick the production environment of each application (for example `checkout-web` and `checkout-api`). They already have their own profiles, so the list says this profile replaces them. Select **Attach**.
+3. **Grant the team.** On the **Teams** card, select **Add teams**, choose **Add as: Member**, tick the Checkout team, and select **Save**.
+4. **Grant a Maintainer.** On the **People** card, select **Add people**, choose **Add as: Maintainer**, tick the team lead, and select **Save**.
+5. **Check the result.** Open each production environment's **Access** tab. It shows **Protected by Checkout production**, and **Members** lists the team's members and the team lead. Members marked **No seat: can't deploy** need a seat first (see [Seats](#seats)).
+
+The org owners and admins who were Maintainers on the replaced profiles are not on `Checkout production` unless you grant them.
