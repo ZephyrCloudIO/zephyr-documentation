@@ -1,0 +1,157 @@
+---
+title: Permission Profiles
+description: Control who can deploy, roll back and change each environment in Zephyr Cloud, and review every attempt in the audit log
+head:
+  - - meta
+    - name: robots
+      content: noindex, nofollow
+  - - meta
+    - property: og:description
+      content: Control who can deploy, roll back and change each environment in Zephyr Cloud, and review every attempt in the audit log
+---
+
+# Permission Profiles
+
+A permission profile is a named list of people and teams, each with a role. Attach a profile to environments, and only the people on it can deploy to those environments, roll them back, or change their settings. One profile can protect environments across all applications and projects in your organization, so you set up access once and reuse it.
+
+:::info Early access
+Permission profiles are in early access and are turned on per organization. If you don't see **Permission Profiles** under your organization settings, contact your Zephyr Cloud representative.
+:::
+
+## How Access Works
+
+Every environment is in one of two states:
+
+- **Without a profile.** Anyone who can edit the application can deploy to the environment and change it.
+- **With a profile.** Only the profile's Members and Maintainers can deploy, roll back and mark versions. Only its Maintainers can change the environment's settings or delete it.
+
+Production environments always have a profile (see [Production Environments](#production-environments)).
+
+### Roles
+
+| Role           | Can do on the profile's environments                                                                                                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Member**     | Deploy, roll back, move tags the environment follows, and change version statuses.                                                                                      |
+| **Maintainer** | Everything a Member can do, plus change environment settings (name, type, variables, custom domains, dependencies, deployment integrations) and delete the environment. |
+
+A person can get a role directly or through a team. When a team is on a profile, every member of the team gets the team's role.
+
+### What a person needs to deploy
+
+To deploy to an environment that has a profile, a person needs all of the following:
+
+1. **A seat** in your organization. Team members without a seat get nothing from the team's role.
+2. **Edit access to the application**, from their organization or project role. An organization Viewer can't deploy, even with a role on the profile.
+3. **A Member or Maintainer role on the profile**, directly or through a team.
+
+Organization owners and admins manage profiles and decide which profile an environment uses. They follow the same rule to deploy: without a role on the profile, they can't deploy to its environments.
+
+| Action                                            | Environment without a profile | Environment with a profile                                                    |
+| ------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------- |
+| Deploy, roll back, change version status          | Anyone who can edit the app   | Profile Member or Maintainer                                                  |
+| Change settings, delete                           | Anyone who can edit the app   | Profile Maintainer                                                            |
+| Make an environment production, or change it back | Org owners and admins         | Org owners and admins, or a Maintainer of a production environment of the app |
+| Choose the environment's profile                  | Org owners and admins         | Org owners and admins                                                         |
+
+:::tip Profiles replace the protected member list
+On an environment with a profile, access comes from the profile only. The environment's **Protected** option and its member list no longer apply. Environments without a profile keep their current protection and member list.
+:::
+
+## Managing Profiles
+
+Go to **Organization Settings → Access & Membership → Permission Profiles**. Only organization owners and admins can create, edit and delete profiles.
+
+The list shows each profile, how many environments it protects, and a badge when one of them is a production environment. Use the **Unattached** filter to find profiles that protect no environments.
+
+### Create a profile
+
+1. Click **Create profile**.
+2. Enter a name (1–100 characters, unique in your organization; case is ignored) and an optional description (up to 500 characters).
+3. Save. The profile opens on its own page.
+
+### Add people and teams
+
+On the profile page, the **Access** card lists who can deploy to the profile's environments.
+
+1. Click **Add people** or **Add teams**.
+2. Choose a role (**Member** or **Maintainer**), then tick the people or teams to add with that role.
+3. To give someone a different role, click their role in the list to switch it, or remove them.
+
+### Attach environments
+
+The **Environments** card lists the environments the profile protects.
+
+1. Click **Attach environments**.
+2. Filter by project or environment type, or search by name, and tick the environments.
+3. Confirm. An environment that already had another profile moves to this one.
+
+To remove a non-production environment from the profile, click **Detach from this profile**. It goes back to app roles. A production environment can't be detached; use **Replace profile** to move it to another profile instead.
+
+### Delete a profile
+
+Deleting a profile is permanent. Its non-production environments go back to app roles. While the profile protects a production environment, **Delete** is disabled: replace the profile on those environments first.
+
+## Environment Access
+
+Open an environment from your application's **DevOps** section. Its **Access** card shows:
+
+- which profile protects it ("Protected by …"), or "Anyone who can edit this app can deploy here." when it has none;
+- what you can do on this environment, or who to ask when you can't deploy;
+- the people and teams on its profile, with their roles.
+
+Organization owners and admins also see **Open profile** and **Change profile**. **Change profile** lets you pick another profile, or **No profile (app roles)** for a non-production environment.
+
+## Production Environments
+
+Production environments always have a profile.
+
+- When you create an environment as production, or change its type to production, an organization owner or admin can choose its profile.
+- If no profile is chosen, Zephyr creates a new profile for that environment, with the organization's owners, its admins and the person who made the change as Maintainers.
+
+To see who can deploy to an application's production environments, open the application's **Settings → Production access**. It lists every person with a role on those environments, through which profile, and can be exported with **Export CSV**. This page is visible to organization owners and admins.
+
+## Deploying from CI and the CLI
+
+Profiles apply to every way a version reaches an environment: builds, dashboard deploys, rollbacks and tag changes.
+
+- **Builds.** When a build would update environments or tags, the uploader needs deploy access to every environment with a profile that the build would move. If any of them is denied, the version is still uploaded, but **no environment or tag of the application moves**. Zephyr plugins 1.10.0 and later fail the build with `ERR_DEPLOY_DENIED` and list each denied environment, its profile and the role needed.
+- **Who is checked.** With a personal token, the token's user. With a CI token, the author of the commit, or the token's creator when the commit was made by a bot.
+- **Tags.** Changing or renaming a tag that environments with a profile follow needs deploy access to each of those environments. When a deploy moves a tag, followers you can't deploy to are skipped and recorded as denied in the audit log; the other followers still move.
+
+## Version Statuses
+
+Changing a version's status (**failed**, **unavailable**, **deprecated** or **available**) or flagging it as problematic on an environment needs edit access to the application and a Member or Maintainer role on every environment with a profile that currently runs the version. This applies in the dashboard and to the CLI and CI `mark-as-*` commands. A version that no environment runs right now, such as a rollback target, needs only edit access to the application.
+
+Your organization may start with this check in observe mode: changes are still allowed, and each one that would have been denied is recorded in the audit log. Once it's enforced, the versions page disables the status actions you can't use, and the API refuses them.
+
+## Audit Log
+
+Every change to access and every deploy is recorded, including attempts that were refused. Open an application's **Activity → Audit Log**, or the audit log on a project's overview.
+
+### Results
+
+Each entry has a result:
+
+- **Success**: the change was made.
+- **Failed**: the change was allowed but didn't complete; the entry shows why.
+- **Denied**: the person wasn't allowed; the entry shows the action that was checked and the reason.
+
+| Reason                                       | Meaning                                                                                |
+| -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Needs a seat; ask an org admin               | The person has no seat in the organization.                                            |
+| No permission profile grant                  | The person has no role on the environment's profile.                                   |
+| No edit role on the application              | The person can't edit the application.                                                 |
+| Requires Maintainer                          | The person is a Member, and the action needs a Maintainer.                             |
+| Requires org owner or admin                  | Only organization owners and admins can do this.                                       |
+| Not on the protected environment member list | The environment has no profile, is protected, and the person isn't on its member list. |
+
+Filter the log by action (for example **Deploy**, **Rollback**, **Mark**, **Attach**, **Replace**), by result and by author, or search by log ID.
+
+### Request details
+
+Entries record where each request came from:
+
+- **Credential**: dashboard session, API token, CI token, or system (changes Zephyr made on its own, such as a tag cascade). Everyone who can read the audit log sees it.
+- **IP address, country and user agent**: shown only to organization owners and admins. Some requests, such as those relayed through Zephyr's edge gateway, have no IP address or country.
+
+Expand an entry to see its full details, then use **Copy JSON** or **Download JSON**.
