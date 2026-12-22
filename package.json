@@ -13,6 +13,7 @@
     "format": "prettier --write .",
     "prepare": "husky",
     "preview": "rspress preview",
+    "test": "node --test scripts/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "commitlint": "commitlint --edit",
     "verify:rsbuild-mf-guide": "node scripts/verify-rsbuild-mf-guide.mjs"
