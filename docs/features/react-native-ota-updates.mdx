@@ -65,7 +65,9 @@ pod install
 
 ## Use One Environment Per Platform
 
-A Zephyr environment serves a single version, and each Metro version is built for one platform. If iOS and Android builds share one `production` environment, the platform published last replaces the other, and installed apps on the other platform load a bundle built for the wrong platform.
+The [native runtime selection pilot](/features/native-runtime-selection) lets an Expo shell select each Metro remote independently. Multiple shells can reuse one compatible version.
+
+By default a Zephyr environment serves a single version, and each Metro version is built for one platform. If iOS and Android builds share one `production` environment, the platform published last replaces the other, and installed apps on the other platform load a bundle built for the wrong platform.
 
 Create one environment per platform on every app that installed devices load, for example `production-ios` and `production-android`, and select them with the `${target}` placeholder. Zephyr replaces `${target}` with the platform being bundled. See [Per-platform selectors](/features/remote-dependencies#per-platform-selectors-with-target).
 
