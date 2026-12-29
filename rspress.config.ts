@@ -164,6 +164,10 @@ const sidebar: Sidebar = {
       link: '/features/react-native-ota-updates',
     },
     {
+      text: 'Native Runtime Selection (Pilot)',
+      link: '/features/native-runtime-selection',
+    },
+    {
       text: 'React Native Shell + Host',
       link: '/features/react-native-native-shell',
       tag: 'beta',
