@@ -14,6 +14,27 @@ ZE_DISABLED=true pnpm build
 
 `ZE_DISABLED=true` builds the docs without uploading them to Zephyr. Omit it only when you intend to publish a build.
 
+## Pull request previews
+
+Opening, pushing to, or reopening a same-repository PR publishes its head commit to
+`zephyr-cloud-docs.zephyr-documentation.zephyrcloudio`. The Actions bot keeps one
+comment with the stable `pr-<N>` link and the immutable build for that commit.
+Forks and `release-please--*` branches skip previews.
+
+The workflow reuses the repository secret `ZEPHYR_AUTH_TOKEN` as `ZE_SECRET_TOKEN`.
+Its Zephyr identity needs permission to publish builds, read versions, and create,
+update and delete environments for this app. GitHub supplies `GITHUB_TOKEN` with
+`contents: read` and `pull-requests: write`. No additional secrets, variables or
+wildcard DNS records are needed. The links use Zephyr's own hosts.
+
+Closing or merging a PR runs cleanup from the base branch without installing
+dependencies or building the site. It checks that the PR is still closed and
+deletes only the environment recorded by the bot with the matching
+`zephyr-docs-preview:pr-<N>` description. Keep the bot comment and description
+intact until cleanup completes. Immutable versions remain available.
+
+Run `pnpm test` to exercise the lifecycle with mocked GitHub and Zephyr APIs.
+
 ## Analytics
 
 Client analytics now use PostHog (`posthog-js`) instead of Google Analytics.
