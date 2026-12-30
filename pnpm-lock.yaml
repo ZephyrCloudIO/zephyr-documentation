@@ -20,6 +20,7 @@ overrides:
   lodash-es@<4.18.0: ^4.18.1
   postcss-selector-parser@<6.1.5: 6.1.6
   fast-uri@>=3.0.0 <3.1.9: 3.1.9
+  dompurify@<3.5.0: 3.5.2
 
 importers:
 
@@ -1807,8 +1808,8 @@ packages:
     resolution: {integrity: sha512-vtcDfH3TOjP8UekytvnHH1o1P4FcUdt4eQ1Y+Abap1tk/OB2MWQvcwS2ClCd1zuIhc3JKOx6p3kod8Vfys3E+A==}
     engines: {node: '>=0.3.1'}
 
-  dompurify@3.4.17:
-    resolution: {integrity: sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==}
+  dompurify@3.5.2:
+    resolution: {integrity: sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==}
 
   dunder-proto@1.0.1:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
@@ -4728,7 +4729,7 @@ snapshots:
 
   diff@5.2.2: {}
 
-  dompurify@3.4.17:
+  dompurify@3.5.2:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -5463,7 +5464,7 @@ snapshots:
       d3-sankey: 0.12.3
       dagre-d3-es: 7.0.13
       dayjs: 1.11.23
-      dompurify: 3.4.17
+      dompurify: 3.5.2
       elkjs: 0.9.3
       katex: 0.16.47
       khroma: 2.1.0
@@ -6019,7 +6020,7 @@ snapshots:
       '@posthog/core': 1.59.1
       '@posthog/types': 1.416.0
       core-js: 3.50.0
-      dompurify: 3.4.17
+      dompurify: 3.5.2
       fflate: 0.4.9
       preact: 10.29.8
       query-selector-shadow-dom: 1.0.1
